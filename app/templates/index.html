@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Pantry Manager</title>
+    <!-- Mobile App & PWA Meta Tags -->
+    <meta name="theme-color" content="#6366f1">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Pantry Manager">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/icon-192.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -11,6 +20,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/print.css') }}" media="print">
     <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script src="{{ url_for('static', filename='js/html5-qrcode.min.js') }}"></script>
 </head>
 <body hx-boost="true">
     <div id="scroll-sentinel" style="position: absolute; top: 0; height: 1px; width: 1px; pointer-events: none;"></div>
@@ -19,26 +29,28 @@
             <header>
                 <a href="/" hx-get="/" hx-target="#content" hx-swap="innerHTML show:window:top" class="logo-section">
                     <div class="logo-badge"><i data-lucide="shopping-basket"></i></div>
-                    <h1>Pantry Manager</h1>
+                    <div>
+                        <h1>Pantry Manager</h1>
+                    </div>
                 </a>
                 <nav>
                     <a href="/pantry" hx-get="/pantry" hx-target="#content" hx-swap="innerHTML show:window:top" class="nav-link">
                         <i data-lucide="package"></i> Pantry
                     </a>
+                    <a href="/scanner" hx-get="/scanner" hx-target="#content" hx-swap="innerHTML show:window:top" class="nav-link">
+                        <i data-lucide="scan-barcode"></i> Scan / Unpack
+                    </a>
                     <a href="/recipes" hx-get="/recipes" hx-target="#content" hx-swap="innerHTML show:window:top" class="nav-link">
-                        <i data-lucide="book-open"></i> Recipes
+                        <i data-lucide="chef-hat"></i> Recipes & Cook
                     </a>
                     <a href="/meal-plan" hx-get="/meal-plan" hx-target="#content" hx-swap="innerHTML show:window:top" class="nav-link">
-                        <i data-lucide="calendar"></i> Meal Plan
+                        <i data-lucide="shopping-cart"></i> Plan & Shop
                     </a>
-                    <button type="button" onclick="openModal('converter-modal')" class="nav-link" style="border:none; padding: 0.625rem 1rem;">
-                        <i data-lucide="refresh-cw"></i> Converter
+                    <button type="button" onclick="openModal('converter-modal')" class="nav-link" title="Quick Unit & Density Converter">
+                        <i data-lucide="calculator"></i>
                     </button>
-                    <a href="/scanner" hx-get="/scanner" hx-target="#content" hx-swap="innerHTML show:window:top" class="nav-link">
-                        <i data-lucide="scan-barcode"></i> Scanner
-                    </a>
-                    <a href="/data" hx-get="/data" hx-target="#content" hx-swap="innerHTML show:window:top" class="nav-link">
-                        <i data-lucide="database"></i> Data
+                    <a href="/data" hx-get="/data" hx-target="#content" hx-swap="innerHTML show:window:top" class="nav-link" title="System Data & Learned Barcodes">
+                        <i data-lucide="database"></i>
                     </a>
                 </nav>
             </header>
@@ -60,10 +72,8 @@
     </button>
 
     <script>
-        // Initialize Lucide icons
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
 
-        // Back to Top Button Logic
         const backToTopButton = document.getElementById('back-to-top');
         window.onscroll = function() {
             if (document.body.scrollTop > 200 || document.documentElement.scrollTop > 200) {
@@ -74,76 +84,84 @@
         };
 
         backToTopButton.onclick = function() {
-            window.scrollTo({
-                top: 0,
-                behavior: 'smooth'
-            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         };
 
-        // Header Shrink Logic using IntersectionObserver (Fixes Flashing)
         const header = document.querySelector('header');
         const sentinel = document.getElementById('scroll-sentinel');
-        
-        const observer = new IntersectionObserver((entries) => {
-            // When sentinel is NOT intersecting (scrolled down), add class
-            if (!entries[0].isIntersecting) {
-                header.classList.add('scrolled');
-            } else {
-                header.classList.remove('scrolled');
-            }
-        }, { threshold: [0] });
+        if (header && sentinel) {
+            const observer = new IntersectionObserver((entries) => {
+                if (!entries[0].isIntersecting) {
+                    header.classList.add('scrolled');
+                } else {
+                    header.classList.remove('scrolled');
+                }
+            }, { threshold: [0] });
+            observer.observe(sentinel);
+        }
 
-        observer.observe(sentinel);
-
-        document.addEventListener('htmx:after-request', function(event) {
-            // Re-initialize icons after HTMX content swap
-            lucide.createIcons();
-
-            // Remove 'active' class from all nav links
-            document.querySelectorAll('nav a').forEach(function(link) {
-                link.classList.remove('active');
-            });
-
-            // Add 'active' class to the clicked link
+        document.addEventListener('htmx:afterRequest', function(event) {
+            if (window.lucide) lucide.createIcons();
             let targetUrl = event.detail.requestConfig.path;
-            let activeLink = document.querySelector('nav a[href="' + targetUrl + '"]');
-            if (activeLink) {
-                activeLink.classList.add('active');
+            if (targetUrl && ['/pantry', '/scanner', '/recipes', '/meal-plan', '/data', '/'].includes(targetUrl)) {
+                document.querySelectorAll('nav a').forEach(link => link.classList.remove('active'));
+                let activeLink = document.querySelector('nav a[href="' + targetUrl + '"]');
+                if (activeLink) activeLink.classList.add('active');
             }
         });
 
+        document.addEventListener('htmx:beforeSwap', function() {
+            if (typeof window.stopCameraScanner === 'function') {
+                try { window.stopCameraScanner(); } catch (e) {}
+            }
+        });
+
+        document.addEventListener('htmx:afterSwap', function() {
+            if (window.lucide) lucide.createIcons();
+        });
+
         function openModal(modalId) {
-            document.getElementById(modalId).style.display = 'block';
+            const el = document.getElementById(modalId);
+            if (!el) return;
+            if (el.tagName === 'DIALOG' && typeof el.showModal === 'function') {
+                el.showModal();
+            } else {
+                el.style.display = 'block';
+            }
         }
 
         function closeModal(modalId) {
-            document.getElementById(modalId).style.display = 'none';
-        }
-
-        function openModalAndTab(tabName) {
-            openModal('converter-modal');
-
-            // Programmatically click the correct tab button
-            const tabButtons = document.querySelectorAll('.tablinks');
-            const targetButton = Array.from(tabButtons).find(btn => btn.textContent.includes(tabName));
-
-            if (targetButton) {
-                targetButton.click();
+            const el = document.getElementById(modalId);
+            if (!el) return;
+            if (el.tagName === 'DIALOG' && typeof el.close === 'function') {
+                el.close();
+            } else {
+                el.style.display = 'none';
             }
         }
 
-        // Close modal if user clicks outside of it
-        window.onclick = function(event) {
-            if (event.target.classList.contains('modal')) {
-                event.target.style.display = 'none';
+        // Fallback for browsers without <dialog closedby="any"> support
+        document.querySelectorAll('dialog[closedby="any"]').forEach(dialog => {
+            if (!('closedBy' in HTMLDialogElement.prototype)) {
+                dialog.addEventListener('click', (event) => {
+                    if (event.target !== dialog) return;
+                    const rect = dialog.getBoundingClientRect();
+                    const isDialogContent = (
+                        rect.top <= event.clientY &&
+                        event.clientY <= rect.top + rect.height &&
+                        rect.left <= event.clientX &&
+                        event.clientX <= rect.left + rect.width
+                    );
+                    if (isDialogContent) return;
+                    dialog.close();
+                });
             }
-        }
+        });
 
         // Close search results if clicked outside
         document.addEventListener('click', function(event) {
             if (!event.target.closest('.search-container')) {
                 document.querySelectorAll('.search-results').forEach(el => el.innerHTML = '');
-                // Also clear results that might not have the search-results class but are used for search
                 const cookingResults = document.getElementById('search-results-for-cooking');
                 if (cookingResults) cookingResults.innerHTML = '';
                 const recipeResults = document.getElementById('search-results-for-recipe');

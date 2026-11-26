@@ -2,13 +2,26 @@
     {% if shopping_list %}
         {% for category, ingredients in shopping_list.items() %}
             <div class="category-section" style="margin-bottom: 1.5rem;">
-                <h4 style="text-transform: capitalize; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; margin-bottom: 0.75rem; color: var(--primary);">{{ category }}</h4>
-                <ul class="shopping-list-category" style="display: grid; gap: 0.5rem;">
+                <h4 style="text-transform: capitalize; border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; margin-bottom: 0.75rem; color: var(--primary); font-size: 0.95rem;">
+                    {{ category }}
+                </h4>
+                <ul class="shopping-list-category" style="display: grid; gap: 0.5rem; list-style: none; padding: 0; margin: 0;">
                     {% for ingredient in ingredients %}
-                        <li style="display: flex; justify-content: space-between; align-items: center; font-size: 0.9375rem; padding: 0.25rem 0;">
-                            <span class="ingredient-name" style="font-weight: 500;">{{ ingredient.name }}</span>
-                            <div style="background: #eef2ff; padding: 0.125rem 0.625rem; border-radius: 999px; font-weight: 600; color: var(--primary); font-size: 0.8125rem;">
-                                {{ "%.2f"|format(ingredient.quantity) }} {{ ingredient.unit }}
+                        <li style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; font-size: 0.925rem; padding: 0.4rem 0.5rem; background: var(--bg-main); border-radius: 6px; border: 1px solid var(--border);">
+                            <span class="ingredient-name" style="font-weight: 600;">{{ ingredient.name|title }}<span style="display:none;">{{ ingredient.name }}</span></span>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="background: #eef2ff; padding: 0.15rem 0.65rem; border-radius: 999px; font-weight: 700; color: var(--primary); font-size: 0.8125rem;">
+                                    {{ "%.2f"|format(ingredient.quantity) }} {{ ingredient.unit }}
+                                </div>
+                                <form hx-post="/meal-plan/restock_item" hx-target="#meal-plan-content" hx-swap="innerHTML" class="no-print" style="margin: 0; padding: 0; border: none; box-shadow: none;">
+                                    <input type="hidden" name="ingredient_id" value="{{ ingredient.ingredient_id or '' }}">
+                                    <input type="hidden" name="name" value="{{ ingredient.name }}">
+                                    <input type="hidden" name="quantity" value="{{ ingredient.quantity }}">
+                                    <input type="hidden" name="unit" value="{{ ingredient.unit }}">
+                                    <button type="submit" class="button-secondary" title="Check off & add {{ '%.2f'|format(ingredient.quantity) }} {{ ingredient.unit }} to Pantry" style="padding: 0.25rem 0.55rem; font-size: 0.75rem; color: var(--success); border-color: rgba(16, 185, 129, 0.35);">
+                                        <i data-lucide="check" style="width: 13px; height: 13px;"></i> Got It
+                                    </button>
+                                </form>
                             </div>
                         </li>
                     {% endfor %}
@@ -16,9 +29,10 @@
             </div>
         {% endfor %}
     {% else %}
-        <div style="text-align: center; color: var(--text-muted); padding: 1rem 0;">
-            <i data-lucide="check-circle" style="width: 48px; height: 48px; margin-bottom: 1rem; color: var(--secondary); opacity: 0.5;"></i>
-            <p>Your shopping list is empty. You have everything you need!</p>
+        <div style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;">
+            <i data-lucide="check-circle" style="width: 44px; height: 44px; margin-bottom: 0.75rem; color: var(--success); opacity: 0.75;"></i>
+            <p style="margin: 0; font-weight: 600; color: var(--text-main);">You have everything you need!</p>
+            <p style="margin: 0.25rem 0 0; font-size: 0.85rem;">All planned meal ingredients are currently in stock.</p>
         </div>
     {% endif %}
 </div>

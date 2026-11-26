@@ -1,91 +1,207 @@
-<div class="pantry-header" style="margin-bottom: 2rem;">
-    <h1 style="display: flex; align-items: center; gap: 0.75rem;"><i data-lucide="package" style="color: var(--primary);"></i> Pantry Management</h1>
-    <p style="color: var(--text-muted);">Manage your current stock and add new ingredients.</p>
+<!-- Summary Bar -->
+{% if stats %}
+<div class="stats-bar" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 1rem; margin-bottom: 1.75rem;">
+    <a href="/pantry?stock=in_stock" hx-get="/pantry?stock=in_stock" hx-target="#content" hx-swap="innerHTML show:window:top" class="stat-card" style="text-decoration: none;">
+        <div class="stat-icon" style="background: var(--success-light); color: var(--success);">
+            <i data-lucide="check-circle-2"></i>
+        </div>
+        <div>
+            <div class="stat-value">{{ stats.in_stock_ingredients }} <span style="font-size: 0.85rem; font-weight: 500; color: var(--text-muted);">/ {{ stats.total_ingredients }}</span></div>
+            <div class="stat-label">Items In Stock</div>
+        </div>
+    </a>
+
+    <a href="/scanner" hx-get="/scanner" hx-target="#content" hx-swap="innerHTML show:window:top" class="stat-card" style="text-decoration: none;">
+        <div class="stat-icon" style="background: var(--primary-light); color: var(--primary);">
+            <i data-lucide="scan-barcode"></i>
+        </div>
+        <div>
+            <div class="stat-value">{{ stats.total_products }}</div>
+            <div class="stat-label">Learned Barcodes</div>
+        </div>
+    </a>
+
+    <a href="/recipes" hx-get="/recipes" hx-target="#content" hx-swap="innerHTML show:window:top" class="stat-card" style="text-decoration: none;">
+        <div class="stat-icon" style="background: var(--secondary-light); color: var(--secondary);">
+            <i data-lucide="chef-hat"></i>
+        </div>
+        <div>
+            <div class="stat-value">{{ stats.total_meals }}</div>
+            <div class="stat-label">Saved Recipes</div>
+        </div>
+    </a>
+
+    <a href="/meal-plan" hx-get="/meal-plan" hx-target="#content" hx-swap="innerHTML show:window:top" class="stat-card" style="text-decoration: none;">
+        <div class="stat-icon" style="background: var(--accent-light); color: #b45309;">
+            <i data-lucide="calendar"></i>
+        </div>
+        <div>
+            <div class="stat-value">{{ stats.planned_meals }}</div>
+            <div class="stat-label">Meals Planned</div>
+        </div>
+    </a>
 </div>
+{% endif %}
 
-<div class="pantry-management-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 2rem; margin-bottom: 2.5rem;">
-    <!-- Add Ingredient Section -->
-    <section>
-        <h2 style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="plus-circle" style="color: var(--secondary);"></i> Add New Ingredient</h2>
-        <form id="add-ingredient-form" hx-post="/add_ingredient" hx-target="#ingredient-list-container" hx-swap="innerHTML" hx-on:htmx:after-request="if(event.detail.requestConfig.verb === 'post') this.reset()" class="card">
-            <label for="q">Ingredient Name</label>
-            <input type="text" name="q" id="q" placeholder="Enter ingredient name" required
-                   hx-get="/search_pantry_ingredients" hx-trigger="keyup changed delay:300ms" hx-target="#search-results"
-                   autocomplete="off">
-            <div id="search-results"></div>
-            
-            <div style="display: flex; gap: 1rem; margin-bottom: 0.5rem;">
-                <div style="flex: 1;">
-                    <label for="quantity">Quantity</label>
-                    <input type="number" name="quantity" id="quantity" placeholder="Quantity" value="1" min="0" step="any">
-                </div>
-                <div style="flex: 1;">
-                    <label for="unit">Unit</label>
-                    <input type="text" name="unit" id="unit" placeholder="Unit (e.g., g, ml, cup)" list="unit-suggestions">
-                </div>
-            </div>
-            
-            <datalist id="unit-suggestions">
-                <option value="g">
-                <option value="kg">
-                <option value="lb">
-                <option value="oz">
-                <option value="ml">
-                <option value="l">
-                <option value="cup">
-                <option value="tbsp">
-                <option value="tablespoon">
-                <option value="tsp">
-                <option value="teaspoon">
-                <option value="unit">
-            </datalist>
-            <button type="submit" style="width: 100%;">
-                <i data-lucide="plus"></i> Add to Pantry
+<!-- Unified Quick Command Bar: Add / Deduct / Batch / Scan -->
+<div class="card" style="padding: 1.35rem; margin-bottom: 1.75rem; border-color: rgba(99, 102, 241, 0.35);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="zap" style="color: var(--primary); width: 20px; height: 20px;"></i>
+            <h2 style="margin: 0; font-size: 1.15rem;">Quick Unpack & Update Pantry</h2>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+            <a href="/scanner" hx-get="/scanner" hx-target="#content" hx-swap="innerHTML show:window:top" class="button-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                <i data-lucide="scan-barcode" style="width: 14px; height: 14px;"></i> Barcode Scanner
+            </a>
+            <button type="button" class="button-secondary" onclick="document.getElementById('batch-drawer').toggleAttribute('open')" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                <i data-lucide="layers" style="width: 14px; height: 14px;"></i> Batch Paste
             </button>
-        </form>
-    </section>
-
-    <!-- Batch Add Ingredients Section -->
-    <section>
-        <h2 style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="layers" style="color: var(--primary);"></i> Batch Add</h2>
-        <form id="batch-add-form" hx-post="/batch_add_ingredients" hx-target="#ingredient-list-container" hx-swap="innerHTML" hx-on:htmx:after-request="this.reset()" class="card">
-            <label for="ingredients_list">List of Ingredients (comma-separated)</label>
-            <textarea name="ingredients_list" id="ingredients_list" placeholder="e.g., carrots, onions, celery" rows="3" style="min-height: 100px;"></textarea>
-            <button type="submit" style="width: 100%;" class="button-secondary">
-                <i data-lucide="plus-square"></i> Batch Add
-            </button>
-            <p class="small-text" style="margin-top: 1rem; margin-bottom: 0;">This will add new ingredients with 0 quantity. You can edit details later.</p>
-        </form>
-    </section>
-</div>
-
-<!-- Area for server-side prompts like unit conversions -->
-<div id="user-prompts"></div>
-
-<hr>
-
-<div class="stock-header" style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem;">
-    <h2 style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0;"><i data-lucide="archive" style="color: var(--primary);"></i> My Stock</h2>
-    
-    <!-- Quick Search / Filter -->
-    <div class="search-container" style="position: relative;">
-        <i data-lucide="search" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 18px; height: 18px;"></i>
-        <input type="search" name="q" placeholder="Filter pantry by name..." 
-               hx-get="/pantry" 
-               hx-trigger="keyup changed delay:300ms, search" 
-               hx-target="#ingredient-list-container" 
-               hx-swap="innerHTML"
-               style="padding-left: 2.75rem; margin-bottom: 0;">
+        </div>
     </div>
 
-    <!-- Category Jump Links -->
+    <form id="add-ingredient-form"
+          hx-post="/add_ingredient"
+          hx-target="#ingredient-list-container"
+          hx-swap="innerHTML"
+          hx-on:htmx:after-request="if(event.detail.requestConfig.verb === 'post') { this.reset(); document.getElementById('search-results').innerHTML = ''; }"
+          style="margin: 0; padding: 0; border: none; box-shadow: none;">
+        <div class="quick-entry-grid" style="display: grid; grid-template-columns: 2.2fr 0.8fr 0.9fr 1fr auto; gap: 0.65rem; align-items: end;">
+            <div class="search-container" style="position: relative;">
+                <label for="q">Ingredient (or type e.g. "2 lb ground beef")</label>
+                <input type="text" name="q" id="q" placeholder="e.g. Milk, Eggs, or '2 lb ground beef'..." required
+                       hx-get="/search_pantry_ingredients" hx-trigger="keyup changed delay:200ms" hx-target="#search-results"
+                       autocomplete="off" style="margin-bottom: 0;">
+                <div id="search-results" class="search-results" style="position: absolute; top: 100%; left: 0; right: 0; z-index: 30; background: #fff; border-radius: 8px; box-shadow: var(--shadow-lg);"></div>
+            </div>
+
+            <div>
+                <label for="quantity">Qty</label>
+                <input type="text" name="quantity" id="quantity" placeholder="1" value="1" style="margin-bottom: 0;">
+            </div>
+
+            <div>
+                <label for="unit">Unit</label>
+                <input type="text" name="unit" id="unit" placeholder="unit, oz, lb, cup" value="unit" list="unit-suggestions" style="margin-bottom: 0;">
+            </div>
+
+            <div>
+                <label for="category">Category</label>
+                <select name="category" id="category" style="margin-bottom: 0;">
+                    <option value="Other">Auto / Other</option>
+                    {% if categories %}
+                        {% for cat in categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    {% endif %}
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 0.4rem;">
+                <button type="submit" name="mode" value="add" style="padding: 0.65rem 1.1rem; white-space: nowrap;">
+                    <i data-lucide="plus"></i> Add
+                </button>
+                <button type="submit" name="mode" value="deduct" class="button-secondary" title="Deduct / Toss this amount" style="padding: 0.65rem 0.75rem; color: var(--danger);">
+                    <i data-lucide="minus"></i>
+                </button>
+            </div>
+        </div>
+
+        <datalist id="unit-suggestions">
+            <option value="unit">
+            <option value="oz">
+            <option value="lb">
+            <option value="g">
+            <option value="kg">
+            <option value="cup">
+            <option value="fl oz">
+            <option value="ml">
+            <option value="l">
+            <option value="tbsp">
+            <option value="tsp">
+            <option value="can">
+            <option value="pkg">
+            <option value="stick">
+            <option value="gallon">
+        </datalist>
+    </form>
+
+    <!-- Collapsible Batch Add Drawer -->
+    <details id="batch-drawer" style="margin-top: 0.75rem;">
+        <summary style="display: none;">Batch Add</summary>
+        <form id="batch-add-form"
+              hx-post="/batch_add_ingredients"
+              hx-target="#ingredient-list-container"
+              hx-swap="innerHTML"
+              hx-on:htmx:after-request="this.reset()"
+              style="margin-top: 0.75rem; padding-top: 0.85rem; border-top: 1px dashed var(--border);">
+            <label for="ingredients_list">Batch Unpack / Add (comma or newline separated — supports quantities like <code>2 lb ground beef, 12 eggs, milk</code>)</label>
+            <div style="display: flex; gap: 0.75rem; align-items: stretch;">
+                <textarea name="ingredients_list" id="ingredients_list" placeholder="e.g. 2 lb ground beef, 3 cans black beans, 12 eggs, olive oil" rows="2" style="margin-bottom: 0; flex: 1;"></textarea>
+                <button type="submit" class="button-secondary" style="white-space: nowrap;">
+                    <i data-lucide="plus-square"></i> Add All
+                </button>
+            </div>
+        </form>
+    </details>
+</div>
+
+<div id="user-prompts"></div>
+
+<!-- Filter & Search Bar -->
+<div class="stock-header" style="display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+        <!-- Stock Status Filter Pills -->
+        <div class="filter-pills" style="display: flex; gap: 0.4rem; background: #e2e8f0; padding: 0.25rem; border-radius: 10px;">
+            <button type="button"
+                    class="pill-btn {% if not stock_filter or stock_filter == 'all' %}active{% endif %}"
+                    hx-get="/pantry?stock=all"
+                    hx-target="#ingredient-list-container"
+                    hx-swap="innerHTML"
+                    onclick="setActiveStockFilter(this, 'all')">
+                All Items
+            </button>
+            <button type="button"
+                    class="pill-btn {% if stock_filter == 'in_stock' %}active{% endif %}"
+                    hx-get="/pantry?stock=in_stock"
+                    hx-target="#ingredient-list-container"
+                    hx-swap="innerHTML"
+                    onclick="setActiveStockFilter(this, 'in_stock')">
+                <i data-lucide="check-circle-2" style="width: 14px; height: 14px; color: var(--success);"></i> In Stock Only
+            </button>
+            <button type="button"
+                    class="pill-btn {% if stock_filter == 'out_of_stock' %}active{% endif %}"
+                    hx-get="/pantry?stock=out_of_stock"
+                    hx-target="#ingredient-list-container"
+                    hx-swap="innerHTML"
+                    onclick="setActiveStockFilter(this, 'out_of_stock')">
+                Empty (0)
+            </button>
+        </div>
+
+        <!-- Instant Live Filter Input -->
+        <div class="search-container" style="position: relative; flex: 1; min-width: 240px; max-width: 420px;">
+            <i data-lucide="search" style="position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 17px; height: 17px;"></i>
+            <input type="search" id="pantry-filter-input" name="q" value="{{ query or '' }}"
+                   placeholder="Filter pantry by ingredient or brand..."
+                   hx-get="/pantry"
+                   hx-trigger="keyup changed delay:200ms, search"
+                   hx-target="#ingredient-list-container"
+                   hx-swap="innerHTML"
+                   style="padding-left: 2.5rem; margin-bottom: 0;">
+        </div>
+    </div>
+
+    <!-- Category Jump Chips -->
+    {% if ingredients %}
     <div class="category-chips">
         {% for category in ingredients.keys() %}
         <a href="#cat-{{ category|replace(' ', '-') }}" class="chip">
-            {{ category }}
+            {{ category }} <span style="opacity: 0.65; font-size: 0.75rem;">({{ ingredients[category]|length }})</span>
         </a>
         {% endfor %}
     </div>
+    {% endif %}
 </div>
 
 <div id="ingredient-list-container">
@@ -93,3 +209,10 @@
         {% include '_ingredients_list.html' %}
     {% endwith %}
 </div>
+
+<script>
+function setActiveStockFilter(btn, filterVal) {
+    btn.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+</script>

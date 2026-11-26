@@ -1,16 +1,21 @@
+import os
 import sqlite3
+from flask import current_app
+
+
+def get_db_path():
+    """Returns the active database file path, respecting Flask app config when in context."""
+    try:
+        if current_app and current_app.config.get('DATABASE'):
+            return current_app.config['DATABASE']
+    except RuntimeError:
+        pass
+    return os.environ.get('PANTRY_DB_PATH', 'pantry.db')
 
 
 def get_db_connection():
-    """Establishes a connection to the SQLite database.
-
-    The connection is configured to use the `sqlite3.Row` row factory, which
-    allows accessing columns by name. Foreign keys are enabled.
-
-    Returns:
-        sqlite3.Connection: A connection object to the database.
-    """
-    conn = sqlite3.connect('pantry.db')
+    """Establishes a connection to the SQLite database with Row factory and foreign keys enabled."""
+    conn = sqlite3.connect(get_db_path())
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
@@ -26,55 +31,69 @@ def _ensure_column_exists(conn, table_name, column_name, column_definition):
 
 
 def init_db():
-    """Initializes the database by creating tables and indexes if they do not already exist.
-
-    Safe to run multiple times. Handles clean migrations via PRAGMA table_info.
-    """
+    """Initializes the clean Pantry Manager 2.0 database schema and ensures backward-compatible columns."""
     conn = get_db_connection()
 
     with conn:
-        # 1. Ingredients Table
+        # 1. Generic Ingredients Table
         conn.execute('''
             CREATE TABLE IF NOT EXISTS ingredients (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL UNIQUE,
                 category TEXT NOT NULL DEFAULT 'Other',
                 quantity REAL NOT NULL DEFAULT 0,
-                base_unit TEXT, -- e.g., 'g', 'ml', 'unit'
-                base_unit_type TEXT, -- e.g., 'mass', 'volume', 'count'
-                density_g_ml REAL, -- Grams per milliliter, for mass-volume conversion
+                unit TEXT,
+                base_unit TEXT,
+                base_unit_type TEXT,
+                density_g_ml REAL,
+                unit_weight_g REAL,
                 parent_id INTEGER REFERENCES ingredients(id) ON DELETE SET NULL,
                 image_url TEXT
             )
         ''')
 
-        # 2. Meals Table
+        # 2. Branded Products & Barcodes Table (Cleanly separates UPC/brand items from generic ingredients)
+        conn.execute('''
+            CREATE TABLE IF NOT EXISTS products (
+                upc TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                brand TEXT,
+                ingredient_id INTEGER REFERENCES ingredients(id) ON DELETE SET NULL,
+                package_quantity REAL NOT NULL DEFAULT 1.0,
+                package_unit TEXT NOT NULL DEFAULT 'unit',
+                image_url TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+
+        # 3. Meals (Recipes) Table
         conn.execute('''
             CREATE TABLE IF NOT EXISTS meals (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL UNIQUE,
                 instructions TEXT,
                 category TEXT DEFAULT 'Main',
+                servings INTEGER DEFAULT 4,
                 prep_time INTEGER,
                 cook_time INTEGER,
                 image_url TEXT
             )
         ''')
 
-        # 3. Meal Ingredients Table
+        # 4. Meal Ingredients Table
         conn.execute('''
             CREATE TABLE IF NOT EXISTS meal_ingredients (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 meal_id INTEGER NOT NULL,
                 ingredient_id INTEGER NOT NULL,
                 quantity REAL NOT NULL,
-                unit TEXT NOT NULL, -- e.g., 'cup', 'g', 'tbsp'
+                unit TEXT NOT NULL,
                 FOREIGN KEY (meal_id) REFERENCES meals (id) ON DELETE CASCADE,
                 FOREIGN KEY (ingredient_id) REFERENCES ingredients (id) ON DELETE CASCADE
             )
         ''')
 
-        # 4. Standard Unit Conversions Table
+        # 5. Standard Unit Conversions Table
         conn.execute('''
             CREATE TABLE IF NOT EXISTS unit_conversions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -85,7 +104,7 @@ def init_db():
             )
         ''')
 
-        # 5. Ingredient-Specific Conversions Table
+        # 6. Ingredient-Specific Conversions Table
         conn.execute('''
             CREATE TABLE IF NOT EXISTS ingredient_conversions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -98,19 +117,19 @@ def init_db():
             )
         ''')
 
-        # 6. Ingredient View Preference Units Table
+        # 7. Ingredient View Preference Units Table (Kept for seamless migration & per-view overrides if needed)
         conn.execute('''
             CREATE TABLE IF NOT EXISTS ingredient_view_units (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 ingredient_id INTEGER NOT NULL,
-                view_name TEXT NOT NULL, -- e.g., 'pantry', 'recipe_manager'
+                view_name TEXT NOT NULL,
                 unit TEXT NOT NULL,
                 FOREIGN KEY (ingredient_id) REFERENCES ingredients (id) ON DELETE CASCADE,
                 UNIQUE(ingredient_id, view_name)
             )
         ''')
 
-        # 7. Meal Plans Table
+        # 8. Meal Plans & Meal Plan Items Tables
         conn.execute('''
             CREATE TABLE IF NOT EXISTS meal_plans (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -118,19 +137,19 @@ def init_db():
             )
         ''')
 
-        # 8. Meal Plan Items Table
         conn.execute('''
             CREATE TABLE IF NOT EXISTS meal_plan_items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                meal_plan_id INTEGER NOT NULL,
+                meal_plan_id INTEGER NOT NULL DEFAULT 1,
                 meal_id INTEGER NOT NULL,
                 multiplier REAL NOT NULL DEFAULT 1.0,
+                notes TEXT,
                 FOREIGN KEY (meal_plan_id) REFERENCES meal_plans (id) ON DELETE CASCADE,
                 FOREIGN KEY (meal_id) REFERENCES meals (id) ON DELETE CASCADE
             )
         ''')
 
-        # 9. UPC Barcode Data Table (Enhanced)
+        # 9. Legacy upc_data table (kept synced with products for any legacy callers)
         conn.execute('''
             CREATE TABLE IF NOT EXISTS upc_data (
                 upc TEXT PRIMARY KEY,
@@ -144,36 +163,43 @@ def init_db():
             )
         ''')
 
-        # Migration helper for existing tables
+        # Ensure all 2.0 columns exist on pre-existing tables
         _ensure_column_exists(conn, 'ingredients', 'category', "TEXT NOT NULL DEFAULT 'Other'")
+        _ensure_column_exists(conn, 'ingredients', 'unit', "TEXT")
+        _ensure_column_exists(conn, 'ingredients', 'unit_weight_g', "REAL")
         _ensure_column_exists(conn, 'ingredients', 'parent_id', "INTEGER REFERENCES ingredients(id) ON DELETE SET NULL")
         _ensure_column_exists(conn, 'ingredients', 'image_url', "TEXT")
         _ensure_column_exists(conn, 'meals', 'instructions', "TEXT")
         _ensure_column_exists(conn, 'meals', 'category', "TEXT DEFAULT 'Main'")
+        _ensure_column_exists(conn, 'meals', 'servings', "INTEGER DEFAULT 4")
         _ensure_column_exists(conn, 'meals', 'prep_time', "INTEGER")
         _ensure_column_exists(conn, 'meals', 'cook_time', "INTEGER")
         _ensure_column_exists(conn, 'meals', 'image_url', "TEXT")
+        _ensure_column_exists(conn, 'meal_plan_items', 'notes', "TEXT")
         _ensure_column_exists(conn, 'upc_data', 'brand', "TEXT")
         _ensure_column_exists(conn, 'upc_data', 'ingredient_id', "INTEGER REFERENCES ingredients(id) ON DELETE SET NULL")
         _ensure_column_exists(conn, 'upc_data', 'image_url', "TEXT")
 
-        # Create indexes for search and relationship performance
+        # Create indexes for fast lookups
         conn.execute('CREATE INDEX IF NOT EXISTS idx_ingredients_name ON ingredients(name)')
         conn.execute('CREATE INDEX IF NOT EXISTS idx_ingredients_category ON ingredients(category)')
+        conn.execute('CREATE INDEX IF NOT EXISTS idx_products_ingredient ON products(ingredient_id)')
         conn.execute('CREATE INDEX IF NOT EXISTS idx_meal_ingredients_meal ON meal_ingredients(meal_id)')
         conn.execute('CREATE INDEX IF NOT EXISTS idx_meal_ingredients_ingredient ON meal_ingredients(ingredient_id)')
         conn.execute('CREATE INDEX IF NOT EXISTS idx_upc_data_upc ON upc_data(upc)')
         conn.execute('CREATE INDEX IF NOT EXISTS idx_upc_ingredient_id ON upc_data(ingredient_id)')
+
+        # Ensure default meal plan exists
+        conn.execute("INSERT OR IGNORE INTO meal_plans (id, name) VALUES (1, 'default')")
 
     conn.close()
     seed_db()
 
 
 def seed_db():
-    """Seeds the database with standard unit conversion factors if not already present."""
+    """Seeds standard unit conversion factors."""
     conn = get_db_connection()
     with conn:
-        # Standard unit conversions
         unit_conversions_to_seed = [
             # Mass conversions to 'g'
             ('lb', 'g', 453.592), ('lbs', 'g', 453.592), ('pound', 'g', 453.592), ('pounds', 'g', 453.592),
@@ -199,4 +225,3 @@ def seed_db():
             )
 
     conn.close()
-

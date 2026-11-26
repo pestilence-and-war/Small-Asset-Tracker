@@ -1,165 +1,615 @@
-<div class="pantry-header" style="margin-bottom: 2rem;">
-    <h1 style="display: flex; align-items: center; gap: 0.75rem;"><i data-lucide="scan-barcode" style="color: var(--primary);"></i> Smart Barcode Scanner</h1>
-    <p style="color: var(--text-muted);">Scan product barcodes to instantly add or update inventory items in your pantry.</p>
+<div class="pantry-header" style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <h1 style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.25rem;">
+            <i data-lucide="scan-barcode" style="color: var(--primary);"></i> Fast Barcode Unpack & Toss
+        </h1>
+        <p style="color: var(--text-muted); margin: 0;">Scan barcodes via phone camera, photo, or USB/Bluetooth scanner. Branded products automatically map to your canonical generic ingredients.</p>
+    </div>
+
+    <!-- Add vs Deduct Mode Toggle -->
+    <div class="filter-pills" style="display: flex; gap: 0.35rem; background: #e2e8f0; padding: 0.3rem; border-radius: 10px;">
+        <button type="button" id="mode-add-btn" class="pill-btn active" onclick="window.setScannerMode('add')">
+            <i data-lucide="plus-circle" style="width: 15px; height: 15px; color: var(--success);"></i> Unpack (Add to Stock)
+        </button>
+        <button type="button" id="mode-deduct-btn" class="pill-btn" onclick="window.setScannerMode('deduct')">
+            <i data-lucide="minus-circle" style="width: 15px; height: 15px; color: var(--danger);"></i> Toss / Use (Deduct)
+        </button>
+    </div>
 </div>
 
-<div class="pantry-management-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 2rem;">
-    <!-- Camera Viewfinder Card -->
-    <div class="card scanner-card" style="margin-bottom: 0;">
+<!-- Prominent Scan Result Banner (always visible at top on mobile & desktop) -->
+<div id="result" style="margin-bottom: 1.25rem;"></div>
+
+<div class="pantry-management-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 1.25rem; margin-bottom: 2.25rem;">
+    <!-- Card 1 (First on Mobile): Live Camera Viewfinder -->
+    <div class="card scanner-card" style="margin: 0; width: 100%; max-width: none; padding: 1.5rem; display: flex; flex-direction: column; justify-content: center;">
         <div id="scanner-controls">
-            <div style="background: var(--primary-light); width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; color: var(--primary);">
-                <i data-lucide="camera" style="width: 32px; height: 32px;"></i>
+            <div style="background: var(--primary-light); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.85rem; color: var(--primary);">
+                <i data-lucide="camera" style="width: 28px; height: 28px;"></i>
             </div>
-            <h3>Point Camera at Barcode</h3>
-            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">Position the UPC barcode inside the camera window below.</p>
-            <button id="start-scan-btn" class="btn btn-primary" style="width: 100%; padding: 0.85rem; font-size: 1rem;">
-                <i data-lucide="video"></i> Start Scanner Camera
-            </button>
+            <h3 style="margin-bottom: 0.35rem;">Camera Barcode Scanner</h3>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.15rem;">Point your phone camera at any grocery UPC/EAN barcode.</p>
+
+            <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+                <button id="start-scan-btn" type="button" class="btn btn-primary" onclick="window.startCameraScanner()" style="width: 100%; padding: 0.85rem; font-size: 0.95rem;">
+                    <i data-lucide="video"></i> Start Live Camera
+                </button>
+
+                <label for="barcode-photo-input" class="button-secondary" style="width: 100%; padding: 0.7rem; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; cursor: pointer; margin: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; color: var(--text-main); font-weight: 600;">
+                    <i data-lucide="camera" style="width: 16px; height: 16px; color: var(--primary);"></i> Or Snap Barcode Photo
+                </label>
+                <input type="file" id="barcode-photo-input" accept="image/*" capture="environment" onchange="window.handleBarcodePhoto(this)" style="display: none;">
+            </div>
         </div>
-        
-        <div id="reader-container" class="viewfinder-box" style="display: none;">
-            <div id="reader"></div>
-            <button id="stop-scan-btn" class="btn btn-danger" style="position: absolute; top: 0.75rem; right: 0.75rem; z-index: 10; padding: 0.4rem 0.6rem; font-size: 0.8rem;">
-                <i data-lucide="x"></i> Stop
-            </button>
+
+        <div id="camera-status" style="margin-top: 0.85rem;"></div>
+
+        <div id="reader-container" class="viewfinder-box" style="display: none; margin-top: 0; width: 100%; max-width: 100%; background: #0f172a; position: relative; border-radius: var(--radius);">
+            <div style="position: relative; width: 100%; overflow: hidden; border-radius: var(--radius-sm); background: #000; min-height: 240px; display: flex; align-items: center; justify-content: center;">
+                <video id="scanner-video" autoplay playsinline muted style="width: 100%; max-height: 340px; object-fit: cover; display: block;"></video>
+
+                <!-- Visual Barcode Target Overlay -->
+                <div style="position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center;">
+                    <div style="width: 78%; height: 130px; border: 2px solid rgba(99, 102, 241, 0.9); border-radius: 12px; box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.42); position: relative; overflow: hidden;">
+                        <div class="scanner-laser-line" style="position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: #ef4444; box-shadow: 0 0 8px #ef4444;"></div>
+                    </div>
+                </div>
+
+                <!-- Top Right Controls (Flashlight & Stop) -->
+                <div style="position: absolute; top: 0.65rem; right: 0.65rem; z-index: 10; display: flex; gap: 0.4rem;">
+                    <button id="torch-btn" type="button" onclick="window.toggleScannerTorch()" class="btn" style="display: none; background: rgba(15, 23, 42, 0.75); color: #fbbf24; border: 1px solid rgba(255,255,255,0.2); padding: 0.4rem 0.65rem; font-size: 0.75rem;">
+                        <i data-lucide="zap"></i> Light
+                    </button>
+                    <button id="stop-scan-btn" type="button" onclick="window.stopCameraScanner()" class="btn btn-danger" style="padding: 0.4rem 0.7rem; font-size: 0.75rem;">
+                        <i data-lucide="x"></i> Stop
+                    </button>
+                </div>
+            </div>
+
+            <!-- Camera Selector Footer (for multi-lens phones like Galaxy S25 FE) -->
+            <div style="padding: 0.6rem 0.75rem; background: #1e293b; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                <span style="color: #cbd5e1; font-size: 0.75rem; white-space: nowrap;"><i data-lucide="camera" style="width: 12px; height: 12px; vertical-align: middle;"></i> Lens:</span>
+                <select id="camera-select" onchange="window.switchCameraLens(this.value)" style="margin: 0; padding: 0.3rem 0.5rem; font-size: 0.78rem; background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; flex: 1;">
+                    <option value="">Back Camera (Default)</option>
+                </select>
+            </div>
         </div>
+
+        <!-- Hidden element used by Html5Qrcode decoder shim -->
+        <div id="reader-hidden" style="display: none;"></div>
     </div>
 
-    <!-- Manual Barcode Search & Scan Results -->
-    <div class="card" style="margin-bottom: 0; display: flex; flex-direction: column;">
-        <h3><i data-lucide="search" style="color: var(--primary);"></i> Manual UPC Entry</h3>
-        <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1rem;">If you cannot use your camera, enter the numbers under the barcode manually.</p>
-        
-        <form id="manual-upc-form" style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;" onsubmit="handleManualUPC(event)">
-            <input type="text" id="manual-upc-input" placeholder="e.g. 041331021703" required style="margin-bottom: 0;">
-            <button type="submit" class="btn btn-primary" style="white-space: nowrap;">
-                <i data-lucide="arrow-right"></i> Check
-            </button>
-        </form>
+    <!-- Card 2: Rapid Manual Barcode Entry -->
+    <div class="card" style="margin-bottom: 0; display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                <h3 style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                    <i data-lucide="keyboard" style="color: var(--primary);"></i> Barcode / UPC Input
+                </h3>
+                <span id="scanner-mode-badge" class="stock-badge in-stock">Mode: Adding</span>
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">Type or scan a UPC barcode below, or tap any learned product beneath to restock in 1 tap.</p>
 
-        <div id="result" style="flex: 1;"></div>
+            <form id="manual-upc-form" style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;" onsubmit="window.handleManualUPC(event)">
+                <input type="text" id="manual-upc-input" inputmode="numeric" placeholder="Type barcode (e.g. 078742351865)..." required style="margin-bottom: 0; flex: 1;">
+                <input type="number" id="scan-multiplier" value="1" min="1" step="1" title="Quantity of packages scanned" style="width: 68px; margin-bottom: 0;">
+                <button type="submit" id="scan-submit-btn" class="btn btn-primary" style="white-space: nowrap;">
+                    <i data-lucide="zap"></i> Go
+                </button>
+            </form>
+        </div>
+
+        <div style="background: var(--bg-main); border-radius: var(--radius-sm); padding: 0.75rem 0.9rem; font-size: 0.78rem; color: var(--text-muted); border: 1px solid var(--border);">
+            <strong>Tip:</strong> Set the multiplier box (next to Go) before scanning to unpack or deduct multiple identical packages at once.
+        </div>
     </div>
 </div>
 
-<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<!-- Datalist of all canonical generic ingredients for instant linking -->
+<datalist id="generic-ingredients-datalist">
+    {% if all_ingredients %}
+        {% for ing in all_ingredients %}
+            <option value="{{ ing.name }}">{{ ing.category }}</option>
+        {% endfor %}
+    {% endif %}
+</datalist>
+
+<!-- Learned Products / Barcodes Catalog -->
+{% if products %}
+<div class="card" style="padding: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div>
+            <h3 style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                <i data-lucide="bookmark-check" style="color: var(--secondary);"></i> Learned Products & Barcodes ({{ products|length }})
+            </h3>
+            <p style="margin: 0.2rem 0 0; font-size: 0.825rem; color: var(--text-muted);">Tap <strong>Scan</strong> on any saved item below to immediately unpack or deduct it.</p>
+        </div>
+        <input type="search" placeholder="Filter learned products..." oninput="window.filterLearnedProducts(this.value)" style="max-width: 260px; margin-bottom: 0; padding: 0.45rem 0.75rem;">
+    </div>
+
+    <div id="learned-products-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.75rem;">
+        {% for prod in products %}
+        <div class="learned-product-card" data-search="{{ (prod.name ~ ' ' ~ (prod.brand or '') ~ ' ' ~ (prod.ingredient_name or '') ~ ' ' ~ prod.upc)|lower }}" style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff;">
+            <div style="display: flex; align-items: center; gap: 0.65rem; min-width: 0;">
+                {% if prod.image_url %}
+                    <img src="{{ prod.image_url }}" alt="{{ prod.name }}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); flex-shrink: 0;" loading="lazy">
+                {% else %}
+                    <div style="width: 40px; height: 40px; border-radius: 6px; background: var(--bg-main); display: flex; align-items: center; justify-content: center; color: var(--text-muted); flex-shrink: 0;">
+                        <i data-lucide="package" style="width: 18px; height: 18px;"></i>
+                    </div>
+                {% endif %}
+                <div style="min-width: 0;">
+                    <div style="font-weight: 600; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ prod.name }}">{{ prod.name }}</div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">
+                        <i data-lucide="arrow-right" style="width: 11px; height: 11px; vertical-align: middle;"></i>
+                        <strong style="color: var(--primary);">{{ (prod.ingredient_name or 'Unlinked')|title }}</strong>
+                        ({{ prod.package_quantity|format_fraction }} {{ prod.package_unit }})
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="button-secondary" onclick="window.processBarcode('{{ prod.upc }}')" style="padding: 0.35rem 0.65rem; font-size: 0.75rem; white-space: nowrap;">
+                <i data-lucide="zap" style="width: 12px; height: 12px;"></i> Scan
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
 <script>
     (function() {
         if (window.lucide) lucide.createIcons();
 
-        const startScanBtn = document.getElementById('start-scan-btn');
-        const stopScanBtn = document.getElementById('stop-scan-btn');
-        const readerContainer = document.getElementById('reader-container');
-        const resultDiv = document.getElementById('result');
-        let html5QrCode = null;
+        let currentMode = 'add';
+        let activeStream = null;
+        let scanInterval = null;
+        let isDecodingFrame = false;
+        let torchEnabled = false;
+        let nativeBarcodeDetector = null;
+        let zxingHelper = null;
+        const offscreenCanvas = document.createElement('canvas');
+        const offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
 
-        startScanBtn.addEventListener('click', () => {
-            readerContainer.style.display = 'block';
-            startScanBtn.parentElement.style.display = 'none';
-            resultDiv.innerHTML = '<div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; color: var(--text-muted); padding: 2rem;"><i data-lucide="loader" class="animate-spin"></i> Initializing camera...</div>';
-            if (window.lucide) lucide.createIcons();
+        // Initialize native BarcodeDetector if supported (Chrome on Android / Galaxy S25 FE)
+        if ('BarcodeDetector' in window) {
+            try {
+                BarcodeDetector.getSupportedFormats().then(formats => {
+                    const desired = ['upc_a', 'upc_e', 'ean_13', 'ean_8', 'code_128', 'code_39', 'itf', 'qr_code'];
+                    const supported = desired.filter(f => formats.includes(f));
+                    if (supported.length > 0) {
+                        nativeBarcodeDetector = new BarcodeDetector({ formats: supported });
+                    }
+                }).catch(() => {});
+            } catch (e) {}
+        }
 
-            html5QrCode = new Html5Qrcode("reader");
-            const config = { fps: 10, qrbox: { width: 260, height: 180 } };
+        function getZxingHelper() {
+            if (!zxingHelper && typeof Html5Qrcode !== 'undefined') {
+                try {
+                    const el = document.getElementById('reader-hidden');
+                    if (el) {
+                        zxingHelper = new Html5Qrcode('reader-hidden', { useBarCodeDetectorIfSupported: true });
+                    }
+                } catch (e) {}
+            }
+            return zxingHelper;
+        }
 
-            html5QrCode.start({ facingMode: "environment" }, config, (decodedText) => {
-                stopScanner();
-                processBarcode(decodedText);
-            }).catch((err) => {
-                console.error("Camera error:", err);
-                resultDiv.innerHTML = '<div class="card" style="border-color: var(--danger); background: var(--danger-light); color: #991b1b; padding: 1rem;"><i data-lucide="alert-circle"></i> Camera access denied or not available. Please enter UPC manually.</div>';
+        function setCameraStatus(html) {
+            const statusEl = document.getElementById('camera-status');
+            if (statusEl) {
+                statusEl.innerHTML = html;
                 if (window.lucide) lucide.createIcons();
-                readerContainer.style.display = 'none';
-                startScanBtn.parentElement.style.display = 'block';
-            });
-        });
-
-        stopScanBtn.addEventListener('click', stopScanner);
-
-        function stopScanner() {
-            if (html5QrCode && html5QrCode.isScanning) {
-                html5QrCode.stop().then(() => {
-                    readerContainer.style.display = 'none';
-                    startScanBtn.parentElement.style.display = 'block';
-                }).catch(err => console.error("Failed to stop scanner", err));
-            } else {
-                readerContainer.style.display = 'none';
-                startScanBtn.parentElement.style.display = 'block';
             }
         }
+
+        window.setScannerMode = function(mode) {
+            currentMode = mode;
+            const addBtn = document.getElementById('mode-add-btn');
+            const deductBtn = document.getElementById('mode-deduct-btn');
+            if (addBtn) addBtn.classList.toggle('active', mode === 'add');
+            if (deductBtn) deductBtn.classList.toggle('active', mode === 'deduct');
+            const badge = document.getElementById('scanner-mode-badge');
+            if (badge) {
+                if (mode === 'add') {
+                    badge.className = 'stock-badge in-stock';
+                    badge.textContent = 'Mode: Adding';
+                } else {
+                    badge.className = 'stock-badge out-stock';
+                    badge.textContent = 'Mode: Deducting';
+                }
+            }
+        };
+
+        window.filterLearnedProducts = function(q) {
+            const clean = (q || '').trim().toLowerCase();
+            document.querySelectorAll('.learned-product-card').forEach(card => {
+                card.style.display = card.dataset.search.includes(clean) ? 'flex' : 'none';
+            });
+        };
+
+        window.stopCameraScanner = function() {
+            if (scanInterval) {
+                clearInterval(scanInterval);
+                scanInterval = null;
+            }
+            isDecodingFrame = false;
+            torchEnabled = false;
+
+            if (activeStream) {
+                try {
+                    activeStream.getTracks().forEach(track => track.stop());
+                } catch (e) {}
+                activeStream = null;
+            }
+
+            const video = document.getElementById('scanner-video');
+            if (video) {
+                video.srcObject = null;
+            }
+
+            const readerContainer = document.getElementById('reader-container');
+            const controls = document.getElementById('scanner-controls');
+            const torchBtn = document.getElementById('torch-btn');
+            if (readerContainer) readerContainer.style.display = 'none';
+            if (controls) controls.style.display = 'block';
+            if (torchBtn) torchBtn.style.display = 'none';
+        };
+
+        window.switchCameraLens = function(deviceId) {
+            window.startCameraScanner(deviceId || null);
+        };
+
+        window.toggleScannerTorch = async function() {
+            if (!activeStream) return;
+            const track = activeStream.getVideoTracks()[0];
+            if (!track) return;
+            try {
+                torchEnabled = !torchEnabled;
+                await track.applyConstraints({ advanced: [{ torch: torchEnabled }] });
+            } catch (e) {
+                console.warn('Torch toggle failed:', e);
+            }
+        };
+
+        window.startCameraScanner = async function(preferredDeviceId) {
+            // Stop any existing stream first
+            window.stopCameraScanner();
+
+            if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                setCameraStatus(`
+                    <div class="card" style="border-color: var(--accent); background: var(--accent-light); color: #92400e; padding: 0.9rem; margin: 0; font-size: 0.85rem; text-align: left;">
+                        <i data-lucide="alert-triangle"></i> <strong>HTTPS Required:</strong> You are currently on <code>${location.origin}</code> (unencrypted HTTP). Mobile browsers block camera access unless you open the <strong><code>https://...ngrok-free.app</code></strong> URL or use the <strong>"Snap Barcode Photo"</strong> button above.
+                    </div>
+                `);
+                return;
+            }
+
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+                setCameraStatus(`
+                    <div class="card" style="border-color: var(--danger); background: var(--danger-light); color: #991b1b; padding: 0.9rem; margin: 0; font-size: 0.85rem; text-align: left;">
+                        <i data-lucide="alert-circle"></i> <strong>Camera API Unavailable:</strong> Your browser blocked <code>navigator.mediaDevices.getUserMedia</code> on <code>${location.origin}</code>. You can still scan immediately using the <strong>"Or Snap Barcode Photo"</strong> button above!
+                    </div>
+                `);
+                return;
+            }
+
+            setCameraStatus(`
+                <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; color: var(--primary); padding: 0.75rem; font-size: 0.875rem; font-weight: 600;">
+                    <i data-lucide="loader" class="animate-spin"></i> Requesting camera permission... (Tap "Allow" if prompted)
+                </div>
+            `);
+
+            let stream = null;
+            try {
+                const videoConstraints = preferredDeviceId
+                    ? { deviceId: { exact: preferredDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+                    : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } };
+
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+                } catch (firstErr) {
+                    // Fallback if resolution or exact device constraint fails on a specific lens
+                    if (firstErr.name === 'OverconstrainedError' || firstErr.name === 'ConstraintNotSatisfiedError') {
+                        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+                    } else {
+                        throw firstErr;
+                    }
+                }
+            } catch (err) {
+                console.error('getUserMedia error:', err);
+                let helpText = 'Please check that no other app is using the camera, or use the <strong>"Or Snap Barcode Photo"</strong> button above.';
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    helpText = 'Camera permission was denied or blocked. In Android Chrome, tap the <strong>tune/settings icon</strong> on the left side of the address bar &rarr; <strong>Permissions</strong> &rarr; <strong>Camera</strong> &rarr; <strong>Allow</strong>, then tap Start Live Camera again.';
+                } else if (err.name === 'NotFoundError') {
+                    helpText = 'No camera device was detected on this device.';
+                }
+                setCameraStatus(`
+                    <div class="card" style="border-color: var(--danger); background: var(--danger-light); color: #991b1b; padding: 0.95rem; margin: 0; font-size: 0.84rem; text-align: left;">
+                        <div style="font-weight: 700; margin-bottom: 0.3rem;"><i data-lucide="alert-circle" style="width: 15px; height: 15px; vertical-align: middle;"></i> Could not start camera (${err.name || 'Error'})</div>
+                        <div style="margin-bottom: 0.4rem;">${helpText}</div>
+                        <div style="font-size: 0.75rem; opacity: 0.85;">Technical detail: ${err.message || String(err)}</div>
+                    </div>
+                `);
+                return;
+            }
+
+            activeStream = stream;
+            setCameraStatus('');
+
+            const controls = document.getElementById('scanner-controls');
+            const readerContainer = document.getElementById('reader-container');
+            const video = document.getElementById('scanner-video');
+
+            if (controls) controls.style.display = 'none';
+            if (readerContainer) readerContainer.style.display = 'block';
+
+            if (video) {
+                video.srcObject = stream;
+                try {
+                    await video.play();
+                } catch (playErr) {
+                    console.warn('Video play warning:', playErr);
+                }
+            }
+
+            // Configure continuous autofocus & check torch support on the active video track
+            const videoTrack = stream.getVideoTracks()[0];
+            if (videoTrack && typeof videoTrack.getCapabilities === 'function') {
+                try {
+                    const caps = videoTrack.getCapabilities();
+                    if (caps.focusMode && caps.focusMode.includes('continuous')) {
+                        videoTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+                    }
+                    const torchBtn = document.getElementById('torch-btn');
+                    if (torchBtn && caps.torch) {
+                        torchBtn.style.display = 'inline-flex';
+                    }
+                } catch (e) {}
+            }
+
+            // Populate Camera Lens Switcher (helpful on Galaxy S25 FE with multiple rear cameras)
+            if (navigator.mediaDevices.enumerateDevices) {
+                navigator.mediaDevices.enumerateDevices().then(devices => {
+                    const videoInputs = devices.filter(d => d.kind === 'videoinput');
+                    const selectEl = document.getElementById('camera-select');
+                    if (selectEl && videoInputs.length > 0) {
+                        const activeDeviceId = videoTrack && videoTrack.getSettings ? videoTrack.getSettings().deviceId : preferredDeviceId;
+                        selectEl.innerHTML = '';
+                        videoInputs.forEach((dev, idx) => {
+                            const opt = document.createElement('option');
+                            opt.value = dev.deviceId;
+                            opt.textContent = dev.label || `Camera ${idx + 1}`;
+                            if (activeDeviceId && dev.deviceId === activeDeviceId) {
+                                opt.selected = true;
+                            }
+                            selectEl.appendChild(opt);
+                        });
+                    }
+                }).catch(() => {});
+            }
+
+            // Start Dual-Engine Barcode Detection Loop
+            let frameTick = 0;
+            scanInterval = setInterval(async () => {
+                if (isDecodingFrame || !video || video.readyState < 2 || ! video.videoWidth) return;
+                isDecodingFrame = true;
+                frameTick++;
+
+                try {
+                    // Engine 1: Hardware-Accelerated Native BarcodeDetector (Android Chrome / Galaxy S25 FE)
+                    if (nativeBarcodeDetector) {
+                        try {
+                            const barcodes = await nativeBarcodeDetector.detect(video);
+                            if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                                const code = barcodes[0].rawValue.trim();
+                                if (code) {
+                                    onBarcodeDetected(code);
+                                    return;
+                                }
+                            }
+                        } catch (bdErr) {
+                            // If native detector fails once, disable it and rely on Engine 2
+                            nativeBarcodeDetector = null;
+                        }
+                    }
+
+                    // Engine 2: Html5Qrcode / ZXing Canvas Decoder
+                    const helper = getZxingHelper();
+                    if (helper && helper.qrcode && typeof helper.qrcode.decodeAsync === 'function') {
+                        const vw = video.videoWidth;
+                        const vh = video.videoHeight;
+                        // Alternate between center horizontal barcode band (faster/sharper for 1D UPC) and full frame
+                        if (frameTick % 2 === 0) {
+                            const cropW = Math.floor(vw * 0.82);
+                            const cropH = Math.floor(vh * 0.45);
+                            const cropX = Math.floor((vw - cropW) / 2);
+                            const cropY = Math.floor((vh - cropH) / 2);
+                            offscreenCanvas.width = cropW;
+                            offscreenCanvas.height = cropH;
+                            offscreenCtx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+                        } else {
+                            offscreenCanvas.width = vw;
+                            offscreenCanvas.height = vh;
+                            offscreenCtx.drawImage(video, 0, 0, vw, vh);
+                        }
+
+                        try {
+                            const decoded = await helper.qrcode.decodeAsync(offscreenCanvas);
+                            if (decoded && decoded.text) {
+                                onBarcodeDetected(decoded.text.trim());
+                                return;
+                            }
+                        } catch (zxErr) {
+                            // Normal when no barcode is in current frame
+                        }
+                    }
+                } finally {
+                    isDecodingFrame = false;
+                }
+            }, 160);
+        };
+
+        function onBarcodeDetected(code) {
+            if (navigator.vibrate) {
+                try { navigator.vibrate(80); } catch (e) {}
+            }
+            window.stopCameraScanner();
+            window.processBarcode(code);
+        }
+
+        // Handle photo taken via native phone camera ("Or Snap Barcode Photo")
+        window.handleBarcodePhoto = async function(inputEl) {
+            if (!inputEl || !inputEl.files || inputEl.files.length === 0) return;
+            const file = inputEl.files[0];
+
+            setCameraStatus(`
+                <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; color: var(--primary); padding: 0.75rem; font-size: 0.875rem; font-weight: 600;">
+                    <i data-lucide="loader" class="animate-spin"></i> Reading barcode from photo...
+                </div>
+            `);
+
+            try {
+                // 1. Try native BarcodeDetector on ImageBitmap first
+                if (nativeBarcodeDetector && typeof createImageBitmap === 'function') {
+                    try {
+                        const bitmap = await createImageBitmap(file);
+                        const codes = await nativeBarcodeDetector.detect(bitmap);
+                        if (codes && codes.length > 0 && codes[0].rawValue) {
+                            setCameraStatus('');
+                            inputEl.value = '';
+                            onBarcodeDetected(codes[0].rawValue.trim());
+                            return;
+                        }
+                    } catch (e) {}
+                }
+
+                // 2. Fallback to Html5Qrcode.scanFile
+                const helper = getZxingHelper();
+                if (helper && typeof helper.scanFile === 'function') {
+                    const decodedText = await helper.scanFile(file, false);
+                    if (decodedText) {
+                        setCameraStatus('');
+                        inputEl.value = '';
+                        onBarcodeDetected(decodedText.trim());
+                        return;
+                    }
+                }
+
+                setCameraStatus(`
+                    <div class="card" style="border-color: var(--accent); background: var(--accent-light); color: #92400e; padding: 0.85rem; margin: 0; font-size: 0.84rem;">
+                        <i data-lucide="alert-triangle"></i> Could not detect a clear barcode in that photo. Try moving closer so the barcode lines are sharp, or type the number manually.
+                    </div>
+                `);
+            } catch (err) {
+                setCameraStatus(`
+                    <div class="card" style="border-color: var(--accent); background: var(--accent-light); color: #92400e; padding: 0.85rem; margin: 0; font-size: 0.84rem;">
+                        <i data-lucide="alert-triangle"></i> No barcode found in photo. Make sure the barcode is well-lit and in focus, or enter the digits manually.
+                    </div>
+                `);
+            } finally {
+                inputEl.value = '';
+            }
+        };
 
         window.handleManualUPC = function(e) {
             e.preventDefault();
             const upc = document.getElementById('manual-upc-input').value.trim();
-            if (upc) processBarcode(upc);
+            if (upc) window.processBarcode(upc);
         };
 
         window.processBarcode = function(upc) {
-            resultDiv.innerHTML = `
-                <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; color: var(--primary); padding: 2rem;">
-                    <i data-lucide="loader" class="animate-spin"></i> Looking up product barcode: <strong>${upc}</strong>...
-                </div>
-            `;
+            const resultDiv = document.getElementById('result');
+            const multInput = document.getElementById('scan-multiplier');
+            const multiplier = multInput ? (parseFloat(multInput.value) || 1.0) : 1.0;
+
+            if (resultDiv) {
+                resultDiv.innerHTML = `
+                    <div class="card" style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; color: var(--primary); padding: 1.1rem; margin: 0;">
+                        <i data-lucide="loader" class="animate-spin"></i> Looking up barcode <strong>${upc}</strong>...
+                    </div>
+                `;
+                resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
             if (window.lucide) lucide.createIcons();
 
             fetch('/api/add_item_by_upc', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ upc: upc })
+                body: JSON.stringify({ upc: upc, mode: currentMode, multiplier: multiplier })
             })
             .then(res => res.json())
             .then(data => {
                 if (data.status === 'success') {
                     renderSuccessCard(data);
+                    const manualInput = document.getElementById('manual-upc-input');
+                    if (manualInput) manualInput.value = '';
                 } else if (data.status === 'not_found') {
                     renderUnrecognizedCard(data.upc);
                 } else {
                     renderErrorCard(data.message || 'Could not process product scan.');
                 }
             })
-            .catch(err => {
+            .catch(() => {
                 renderErrorCard('Network connection error. Please try again.');
             });
         };
 
         function renderSuccessCard(data) {
+            const resultDiv = document.getElementById('result');
+            if (!resultDiv) return;
             resultDiv.innerHTML = `
-                <div class="card" style="background: var(--success-light); border-color: var(--success); text-align: left; padding: 1.25rem;">
-                    <div style="display: flex; align-items: center; gap: 1rem;">
-                        ${data.image_url ? `<img src="${data.image_url}" style="width: 56px; height: 56px; object-fit: contain; border-radius: 8px; background: #fff; border: 1px solid var(--border);" alt="Product">` : `<div style="width: 56px; height: 56px; border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; color: var(--success);"><i data-lucide="check-circle-2" style="width: 28px; height: 28px;"></i></div>`}
-                        <div>
-                            <h4 style="margin: 0; color: #065f46; font-size: 1.1rem;">${data.name}</h4>
-                            <p style="margin: 0.25rem 0 0; color: #047857; font-size: 0.875rem;">${data.message}</p>
-                            <span class="chip" style="margin-top: 0.5rem; display: inline-block; background: #fff; color: #065f46;">UPC: ${data.upc}</span>
+                <div class="card" style="background: var(--success-light); border-color: var(--success); text-align: left; padding: 1.15rem; margin: 0;">
+                    <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                        ${data.image_url ? `<img src="${data.image_url}" style="width: 52px; height: 52px; object-fit: contain; border-radius: 8px; background: #fff; border: 1px solid var(--border);" alt="Product">` : `<div style="width: 52px; height: 52px; border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; color: var(--success);"><i data-lucide="check-circle-2" style="width: 26px; height: 26px;"></i></div>`}
+                        <div style="flex: 1; min-width: 180px;">
+                            <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #047857;">
+                                Linked to Generic: ${data.generic_name || data.name}
+                            </div>
+                            <h4 style="margin: 0.1rem 0; color: #065f46; font-size: 1.05rem;">${data.name}</h4>
+                            <p style="margin: 0.15rem 0 0; color: #047857; font-size: 0.85rem;">${data.message} ${data.new_stock_display ? `(Stock now: <strong>${data.new_stock_display}</strong>)` : ''}</p>
                         </div>
+                        <button type="button" class="btn btn-primary" onclick="window.startCameraScanner()" style="padding: 0.5rem 0.85rem; font-size: 0.8rem; background: #059669;">
+                            <i data-lucide="camera"></i> Scan Next
+                        </button>
                     </div>
-                    <button class="btn btn-ghost" onclick="resetScannerResult()" style="margin-top: 1rem; width: 100%;">
-                        <i data-lucide="refresh-cw"></i> Scan Next Item
-                    </button>
                 </div>
             `;
             if (window.lucide) lucide.createIcons();
         }
 
         function renderUnrecognizedCard(upc) {
+            const resultDiv = document.getElementById('result');
+            if (!resultDiv) return;
             resultDiv.innerHTML = `
-                <div class="card" style="border-color: var(--accent); background: var(--accent-light); text-align: left; padding: 1.25rem;">
-                    <h4 style="color: #92400e; margin-bottom: 0.5rem;"><i data-lucide="help-circle"></i> Unknown Barcode: ${upc}</h4>
-                    <p style="color: #b45309; font-size: 0.875rem; margin-bottom: 1rem;">Map this barcode to a pantry ingredient once, and it will auto-add on future scans!</p>
-                    <form onsubmit="submitLinkUPC(event, '${upc}')">
-                        <label for="link-name">Ingredient Name</label>
-                        <input type="text" id="link-name" placeholder="e.g. Olive Oil" required autocomplete="off">
+                <div class="card" style="border-color: var(--accent); background: var(--accent-light); text-align: left; padding: 1.25rem; margin: 0;">
+                    <h4 style="color: #92400e; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.4rem;">
+                        <i data-lucide="help-circle"></i> New Barcode: ${upc}
+                    </h4>
+                    <p style="color: #b45309; font-size: 0.825rem; margin-bottom: 1rem;">Link this barcode to a canonical generic ingredient (e.g., "milk" or "chicken broth") so recipes recognize it automatically!</p>
+                    <form onsubmit="window.submitLinkUPC(event, '${upc}')">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.5rem;">
+                            <div>
+                                <label for="link-name">Generic Ingredient</label>
+                                <input type="text" id="link-name" list="generic-ingredients-datalist" placeholder="e.g. chicken broth" required autocomplete="off">
+                            </div>
+                            <div>
+                                <label for="link-prod-name">Product / Brand Label</label>
+                                <input type="text" id="link-prod-name" placeholder="e.g. Swanson Chicken Broth" autocomplete="off">
+                            </div>
+                        </div>
                         <div style="display: flex; gap: 0.5rem;">
                             <div style="flex: 1;">
-                                <label for="link-qty">Quantity</label>
-                                <input type="number" id="link-qty" value="1" min="0.1" step="any" required>
+                                <label for="link-qty">Package Size</label>
+                                <input type="number" id="link-qty" value="1" min="0.01" step="any" required>
                             </div>
                             <div style="flex: 1;">
                                 <label for="link-unit">Unit</label>
-                                <input type="text" id="link-unit" placeholder="e.g. fl oz, oz, bottle" value="unit" required>
+                                <input type="text" id="link-unit" placeholder="oz, fl oz, g, can, unit" value="oz" required>
                             </div>
                         </div>
                         <button type="submit" class="btn btn-primary" style="width: 100%; background: #d97706;">
-                            <i data-lucide="save"></i> Save Barcode Mapping
+                            <i data-lucide="save"></i> Save Mapping & Update Stock
                         </button>
                     </form>
                 </div>
@@ -170,18 +620,24 @@
         window.submitLinkUPC = function(e, upc) {
             e.preventDefault();
             const name = document.getElementById('link-name').value;
+            const product_name = document.getElementById('link-prod-name').value || name;
             const quantity = document.getElementById('link-qty').value;
             const unit = document.getElementById('link-unit').value;
 
             fetch('/api/link_upc', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ upc, name, quantity, unit })
+                body: JSON.stringify({ upc, name, product_name, quantity, unit })
             })
             .then(res => res.json())
             .then(data => {
                 if (data.status === 'success') {
-                    renderSuccessCard({ name: name.toUpperCase(), message: data.message, upc: upc });
+                    renderSuccessCard({
+                        name: product_name.toUpperCase(),
+                        generic_name: data.generic_name,
+                        message: data.message,
+                        upc: upc
+                    });
                 } else {
                     renderErrorCard(data.message);
                 }
@@ -189,22 +645,15 @@
         };
 
         function renderErrorCard(msg) {
+            const resultDiv = document.getElementById('result');
+            if (!resultDiv) return;
             resultDiv.innerHTML = `
-                <div class="card" style="background: var(--danger-light); border-color: var(--danger); text-align: left; padding: 1.25rem;">
-                    <h4 style="color: #991b1b; margin-bottom: 0.5rem;"><i data-lucide="alert-circle"></i> Scan Error</h4>
-                    <p style="color: #991b1b; font-size: 0.875rem; margin-bottom: 1rem;">${msg}</p>
-                    <button class="btn btn-ghost" onclick="resetScannerResult()" style="width: 100%;">
-                        <i data-lucide="refresh-cw"></i> Try Again
-                    </button>
+                <div class="card" style="background: var(--danger-light); border-color: var(--danger); text-align: left; padding: 1.15rem; margin: 0;">
+                    <h4 style="color: #991b1b; margin-bottom: 0.35rem;"><i data-lucide="alert-circle"></i> Scan Error</h4>
+                    <p style="color: #991b1b; font-size: 0.85rem; margin-bottom: 0;">${msg}</p>
                 </div>
             `;
             if (window.lucide) lucide.createIcons();
         }
-
-        window.resetScannerResult = function() {
-            resultDiv.innerHTML = '';
-            document.getElementById('manual-upc-input').value = '';
-        };
     })();
 </script>
-

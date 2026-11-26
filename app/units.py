@@ -25,7 +25,7 @@ UNIT_ALIASES = {
     'can': 'can', 'cans': 'can',
     'box': 'box', 'boxes': 'box',
     'bottle': 'bottle', 'bottles': 'bottle',
-    'pkg': 'pkg', 'package': 'pkg', 'packages': 'pkg', 'pack': 'pkg', 'packs': 'pkg',
+    'pkg': 'pkg', 'package': 'pkg', 'packages': 'pkg', 'pack': 'pkg', 'packs': 'pkg', 'packet': 'packet', 'packets': 'packet',
     'bag': 'bag', 'bags': 'bag',
     'jar': 'jar', 'jars': 'jar',
     'container': 'container', 'containers': 'container',
@@ -49,84 +49,196 @@ CATEGORY_DEFAULT_DENSITIES = {
     'baking': 0.65,
     'fresh produce': 0.8,
     'produce': 0.8,
-    'spices': 0.6,
-    'pantry': 1.0,
-    'snacks': 0.7,
+    'spices': 0.55,
+    'pantry': 0.9,
+    'dry goods': 0.75,
+    'snacks': 0.6,
+    'meat & seafood': 1.0,
+    'frozen foods': 0.85,
+    'bakery & bread': 0.45,
+    'deli': 1.0,
     'other': 1.0,
 }
 
+# Culinary dictionary for automatic densities (g/ml) and piece weights (grams per 1 'unit')
+CULINARY_KNOWLEDGE = {
+    'flour': {'density': 0.53, 'unit_weight_g': 120.0},
+    'all-purpose flour': {'density': 0.53, 'unit_weight_g': 120.0},
+    'bread flour': {'density': 0.54, 'unit_weight_g': 125.0},
+    'sugar': {'density': 0.85, 'unit_weight_g': 200.0},
+    'brown sugar': {'density': 0.82, 'unit_weight_g': 200.0},
+    'powdered sugar': {'density': 0.51, 'unit_weight_g': 120.0},
+    'butter': {'density': 0.911, 'unit_weight_g': 113.4},
+    'unsalted butter sticks': {'density': 0.911, 'unit_weight_g': 113.4},
+    'salted butter': {'density': 0.911, 'unit_weight_g': 113.4},
+    'milk': {'density': 1.03, 'unit_weight_g': 240.0},
+    'water': {'density': 1.0, 'unit_weight_g': 240.0},
+    'chicken broth': {'density': 1.02, 'unit_weight_g': 411.0},
+    'beef broth': {'density': 1.02, 'unit_weight_g': 411.0},
+    'olive oil': {'density': 0.92, 'unit_weight_g': 500.0},
+    'extra virgin olive oil': {'density': 0.92, 'unit_weight_g': 500.0},
+    'vegetable oil': {'density': 0.92, 'unit_weight_g': 500.0},
+    'canola oil': {'density': 0.92, 'unit_weight_g': 500.0},
+    'onion': {'density': 0.55, 'unit_weight_g': 150.0},
+    'red onion': {'density': 0.55, 'unit_weight_g': 150.0},
+    'yellow onion': {'density': 0.55, 'unit_weight_g': 150.0},
+    'green onion': {'density': 0.42, 'unit_weight_g': 15.0},
+    'bell pepper': {'density': 0.60, 'unit_weight_g': 150.0},
+    'garlic': {'density': 0.65, 'unit_weight_g': 45.0},
+    'garlic clove': {'density': 0.65, 'unit_weight_g': 5.0},
+    'minced garlic': {'density': 0.85, 'unit_weight_g': 5.0},
+    'potato': {'density': 0.75, 'unit_weight_g': 170.0},
+    'potatoes': {'density': 0.75, 'unit_weight_g': 170.0},
+    'tomato': {'density': 0.95, 'unit_weight_g': 150.0},
+    'tomatoes': {'density': 0.95, 'unit_weight_g': 150.0},
+    'canned diced tomatoes': {'density': 1.02, 'unit_weight_g': 411.0},
+    'tomato paste': {'density': 1.12, 'unit_weight_g': 170.0},
+    'tomato sauce': {'density': 1.03, 'unit_weight_g': 425.0},
+    'rotel': {'density': 1.02, 'unit_weight_g': 283.5},
+    'condensed cream of mushroom soup': {'density': 1.05, 'unit_weight_g': 305.0},
+    'egg': {'density': 1.03, 'unit_weight_g': 50.0},
+    'eggs': {'density': 1.03, 'unit_weight_g': 50.0},
+    'lime': {'density': 1.0, 'unit_weight_g': 65.0},
+    'lemon': {'density': 1.0, 'unit_weight_g': 85.0},
+    'carrot': {'density': 0.54, 'unit_weight_g': 65.0},
+    'carrots': {'density': 0.54, 'unit_weight_g': 65.0},
+    'celery': {'density': 0.50, 'unit_weight_g': 40.0},
+    'shredded cheese': {'density': 0.48, 'unit_weight_g': 226.8},
+    'colby jack shredded cheese': {'density': 0.48, 'unit_weight_g': 226.8},
+    'colby and monterey jack block': {'density': 0.48, 'unit_weight_g': 226.8},
+    'italian shredded cheese': {'density': 0.48, 'unit_weight_g': 226.8},
+    'mild cheddar block': {'density': 0.48, 'unit_weight_g': 226.8},
+    'parmesan cheese': {'density': 0.42, 'unit_weight_g': 226.8},
+    'american cheese slices': {'density': 1.0, 'unit_weight_g': 21.0},
+    'hot dogs': {'density': 1.0, 'unit_weight_g': 45.0},
+    'taco seasoning': {'density': 0.6, 'unit_weight_g': 28.35},
+    'ranch seasoning': {'density': 0.55, 'unit_weight_g': 28.35},
+    'ground beef': {'density': 0.95, 'unit_weight_g': 453.6},
+    'chicken breasts': {'density': 0.95, 'unit_weight_g': 200.0},
+    'chicken thighs': {'density': 0.95, 'unit_weight_g': 125.0},
+    'pork shoulder roast': {'density': 1.0, 'unit_weight_g': 1360.0},
+    'rice': {'density': 0.78, 'unit_weight_g': 185.0},
+    'oats': {'density': 0.40, 'unit_weight_g': 90.0},
+}
+
+# Standard container / count weights in grams when converting between count/container and mass/volume
+DEFAULT_CONTAINER_WEIGHTS_G = {
+    'stick': 113.398,
+    'can': 425.0,
+    'jar': 450.0,
+    'box': 400.0,
+    'bottle': 500.0,
+    'pkg': 400.0,
+    'bag': 400.0,
+    'container': 400.0,
+    'packet': 28.35,
+    'clove': 5.0,
+    'slice': 28.35,
+    'head': 500.0,
+    'bunch': 150.0,
+    'pinch': 0.5,
+    'dash': 0.6,
+    'unit': 120.0,
+}
+
+# Direct standard factors to grams (mass) or milliliters (volume)
+STANDARD_MASS_TO_G = {
+    'g': 1.0,
+    'kg': 1000.0,
+    'lb': 453.592,
+    'oz': 28.3495,
+    'mg': 0.001,
+}
+
+STANDARD_VOLUME_TO_ML = {
+    'ml': 1.0,
+    'cc': 1.0,
+    'l': 1000.0,
+    'gallon': 3785.41,
+    'quart': 946.353,
+    'pint': 473.176,
+    'cup': 236.588,
+    'fl oz': 29.5735,
+    'tbsp': 14.7868,
+    'tsp': 4.92892,
+}
+
+
+def get_culinary_defaults(ingredient_name, category='Other'):
+    """Returns (density_g_ml, unit_weight_g) for an ingredient name using culinary knowledge + category."""
+    clean_name = (ingredient_name or '').strip().lower()
+    if clean_name in CULINARY_KNOWLEDGE:
+        info = CULINARY_KNOWLEDGE[clean_name]
+        return info['density'], info['unit_weight_g']
+
+    # Partial match on known keywords
+    for key, info in CULINARY_KNOWLEDGE.items():
+        if key in clean_name:
+            return info['density'], info['unit_weight_g']
+
+    cat_density = get_category_density(category)
+    # Default unit weight based on category
+    cat_lower = (category or 'other').strip().lower()
+    if 'canned' in cat_lower:
+        unit_w = 425.0
+    elif 'spice' in cat_lower or 'mix' in cat_lower:
+        unit_w = 28.35
+    elif 'produce' in cat_lower:
+        unit_w = 150.0
+    else:
+        unit_w = 120.0
+    return cat_density, unit_w
+
 
 def normalize_unit(unit_str):
-    """Normalizes unit strings into standard canonical units.
-
-    Args:
-        unit_str (str): The raw unit string (e.g. 'cups', 'fl. oz', 'oz diced').
-
-    Returns:
-        str: The normalized canonical unit.
-    """
+    """Normalizes unit strings into standard canonical units."""
     if not unit_str:
         return 'unit'
 
-    clean_str = unit_str.strip().lower()
+    clean_str = str(unit_str).strip().lower()
     if clean_str in UNIT_ALIASES:
         return UNIT_ALIASES[clean_str]
+
+    # Check multi-word aliases first (like 'fl oz', 'fl. oz', 'fluid ounce')
+    for alias, canonical in UNIT_ALIASES.items():
+        if ' ' in alias and (clean_str == alias or clean_str.startswith(alias + ' ')):
+            return canonical
 
     # Handle prefixed descriptors, e.g. "cup diced" -> "cup"
     words = clean_str.split()
     if words and words[0] in UNIT_ALIASES:
         return UNIT_ALIASES[words[0]]
 
-    # Handle multi-word units like 'fl oz'
-    for alias, canonical in UNIT_ALIASES.items():
-        if clean_str == alias or clean_str.startswith(alias + ' '):
-            return canonical
-
     return clean_str
 
 
 def parse_quantity(quantity_str):
-    """Parses a quantity string into a float.
-
-    The string can be a decimal, a fraction, or a mixed number.
-    For example: "1.5", "1/2", "1 1/2".
-
-    Args:
-        quantity_str (str or float): The string to parse.
-
-    Returns:
-        float: The parsed quantity as a float.
-
-    Raises:
-        ValueError: If the string format is invalid.
-    """
+    """Parses a quantity string into a float (supports decimals, fractions, mixed numbers)."""
     if quantity_str is None:
         raise ValueError("Quantity string cannot be None.")
 
-    if not isinstance(quantity_str, str):
+    if isinstance(quantity_str, (int, float)):
         return float(quantity_str)
 
-    quantity_str = quantity_str.strip()
+    quantity_str = str(quantity_str).strip()
     if not quantity_str:
         raise ValueError("Empty quantity string.")
 
-    # Check for mixed number, e.g., "1 1/2"
+    # Mixed number, e.g., "1 1/2"
     if ' ' in quantity_str:
-        parts = quantity_str.split(' ')
-        if len(parts) == 2:
+        parts = quantity_str.split()
+        if len(parts) == 2 and '/' in parts[1]:
             try:
                 whole_num = float(parts[0])
-                fraction_parts = parts[1].split('/')
-                if len(fraction_parts) == 2:
-                    numerator = float(fraction_parts[0])
-                    denominator = float(fraction_parts[1])
-                    if denominator == 0:
-                        raise ValueError("Denominator cannot be zero.")
-                    return whole_num + (numerator / denominator)
+                num, den = parts[1].split('/', 1)
+                den_f = float(den)
+                if den_f == 0:
+                    raise ValueError("Denominator cannot be zero.")
+                return whole_num + (float(num) / den_f)
             except (ValueError, IndexError):
                 pass
 
-    # Check for a simple fraction, e.g., "1/2"
+    # Simple fraction, e.g., "1/2"
     if '/' in quantity_str:
         fraction_parts = quantity_str.split('/')
         if len(fraction_parts) == 2:
@@ -160,20 +272,27 @@ def parse_quantity_and_unit(quantity_str):
     - "500 g" -> (500.0, "g")
     - "15 oz (425 g)" -> (15.0, "oz")
     - "1.5 cup diced" -> (1.5, "cup diced")
-
-    Args:
-        quantity_str (str): The string to parse.
-
-    Returns:
-        tuple: (float, str) or (None, None) if parsing fails.
     """
     if not quantity_str:
         return None, None
 
     cleaned_str = str(quantity_str).strip()
 
-    # Look for parenthetical weight/volume, e.g. "15 oz (425 g)" or "1 can (15 oz)"
+    # Look for parenthetical weight/volume if outer part isn't already mass/volume
     paren_match = re.search(r"\(([\d\s./]+)\s*([a-zA-Z\s.]+)\)", cleaned_str)
+    outer_without_paren = re.sub(r"\(.*?\)", "", cleaned_str).strip()
+    outer_match = re.search(r"^([\d\s./]+)\s*(.*)$", outer_without_paren)
+
+    if outer_match:
+        qty_part = outer_match.group(1).strip()
+        unit_part = outer_match.group(2).strip().lower()
+        try:
+            qty = parse_quantity(qty_part)
+            if unit_part and get_base_unit_type(normalize_unit(unit_part)) in ('mass', 'volume'):
+                return qty, unit_part
+        except ValueError:
+            pass
+
     if paren_match:
         try:
             p_qty = parse_quantity(paren_match.group(1).strip())
@@ -184,7 +303,6 @@ def parse_quantity_and_unit(quantity_str):
         except ValueError:
             pass
 
-    # Regex to capture the numeric/fractional part and the remaining part as the unit
     match = re.search(r"^([\d\s./]+)\s*(.*)$", cleaned_str)
     if match:
         qty_part = match.group(1).strip()
@@ -199,41 +317,71 @@ def parse_quantity_and_unit(quantity_str):
     return None, None
 
 
-def get_base_unit_type(unit):
-    """Determines if a unit is for mass, volume, or count/container.
-
-    Args:
-        unit (str): The unit to classify.
-
-    Returns:
-        str: 'mass', 'volume', or 'count'.
+def parse_quick_entry(text):
+    """Parses natural language quick entry strings like:
+    - '2 lb ground beef' -> (2.0, 'lb', 'ground beef')
+    - '3 cans black beans' -> (3.0, 'can', 'black beans')
+    - 'milk 1 gallon' -> (1.0, 'gallon', 'milk')
+    - 'eggs 12' -> (12.0, 'unit', 'eggs')
+    - 'avocado' -> (1.0, 'unit', 'avocado')
     """
+    if not text or not str(text).strip():
+        return 1.0, 'unit', ''
+
+    raw = str(text).strip()
+
+    # Pattern 1: Leading quantity + optional unit + ingredient name (e.g. "1 1/2 cup flour", "2 lbs ground beef", "3 onions")
+    m = re.match(r"^(\d+\s+\d+/\d+|\d+/\d+|\d+(?:\.\d+)?)\s*(.*)$", raw)
+    if m:
+        qty = parse_quantity(m.group(1))
+        rest = m.group(2).strip()
+        if not rest:
+            return qty, 'unit', ''
+        words = rest.split()
+        # Check two-word unit like "fl oz"
+        if len(words) >= 3 and f"{words[0].lower()} {words[1].lower()}" in UNIT_ALIASES:
+            unit = UNIT_ALIASES[f"{words[0].lower()} {words[1].lower()}"]
+            name = " ".join(words[2:]).strip().lower()
+            return qty, unit, name
+        # Check single-word unit
+        if len(words) >= 2 and words[0].lower().rstrip('.') in UNIT_ALIASES:
+            unit = UNIT_ALIASES[words[0].lower().rstrip('.')]
+            # Strip optional "of " (e.g. "2 cups of milk")
+            remaining_words = words[1:]
+            if len(remaining_words) > 1 and remaining_words[0].lower() == 'of':
+                remaining_words = remaining_words[1:]
+            name = " ".join(remaining_words).strip().lower()
+            return qty, unit, name
+        # Otherwise it's a count of the item (e.g. "3 avocados")
+        return qty, 'unit', rest.lower()
+
+    # Pattern 2: Ingredient name followed by quantity + unit at the end (e.g. "milk 64 fl oz", "eggs 12")
+    m_end = re.match(r"^(.*?)\s+(\d+\s+\d+/\d+|\d+/\d+|\d+(?:\.\d+)?)\s*([a-zA-Z.]*(?:\s+oz)?)$", raw)
+    if m_end and m_end.group(1).strip():
+        name = m_end.group(1).strip().lower()
+        qty = parse_quantity(m_end.group(2))
+        unit_raw = m_end.group(3).strip().lower()
+        unit = normalize_unit(unit_raw) if unit_raw else 'unit'
+        return qty, unit, name
+
+    return 1.0, 'unit', raw.lower()
+
+
+def get_base_unit_type(unit):
+    """Determines if a unit is for mass, volume, or count/container."""
     if not unit:
         return 'count'
 
     norm = normalize_unit(unit)
-
-    # Mass
-    if norm in ['g', 'kg', 'lb', 'oz', 'mg']:
+    if norm in STANDARD_MASS_TO_G:
         return 'mass'
-
-    # Volume
-    if norm in ['ml', 'l', 'cup', 'tbsp', 'tsp', 'gallon', 'quart', 'pint', 'cc', 'fl oz']:
+    if norm in STANDARD_VOLUME_TO_ML:
         return 'volume'
-
-    # Count / Containers
     return 'count'
 
 
 def get_base_unit(unit_type):
-    """Returns the base unit for a given unit type.
-
-    Args:
-        unit_type (str): 'mass', 'volume', or 'count'.
-
-    Returns:
-        str: The base unit ('g', 'ml', 'unit').
-    """
+    """Returns the canonical base unit ('g', 'ml', 'unit') for a given unit type."""
     if unit_type == 'mass':
         return 'g'
     if unit_type == 'volume':
@@ -249,25 +397,58 @@ def get_category_density(category_name):
     return CATEGORY_DEFAULT_DENSITIES.get(cat_lower, 1.0)
 
 
+def _unit_to_grams(unit, density, unit_weight_g, ingredient_id=None, conn=None):
+    """Returns how many grams 1 `unit` of an ingredient weighs, using custom rules, standard factors, density, and piece weights."""
+    norm = normalize_unit(unit)
+
+    # 1. Check custom ingredient conversion rules if ingredient_id is provided
+    if ingredient_id and conn:
+        rows = conn.execute(
+            "SELECT from_unit, to_unit, factor FROM ingredient_conversions WHERE ingredient_id = ?",
+            (ingredient_id,)
+        ).fetchall()
+        for r in rows:
+            fu = normalize_unit(r['from_unit'])
+            tu = normalize_unit(r['to_unit'])
+            factor = r['factor']
+            if fu == norm and factor > 0:
+                if tu in STANDARD_MASS_TO_G:
+                    return factor * STANDARD_MASS_TO_G[tu]
+                if tu in STANDARD_VOLUME_TO_ML:
+                    return factor * STANDARD_VOLUME_TO_ML[tu] * density
+                if tu == 'unit':
+                    return factor * unit_weight_g
+            elif tu == norm and factor > 0:
+                if fu in STANDARD_MASS_TO_G:
+                    return STANDARD_MASS_TO_G[fu] / factor
+                if fu in STANDARD_VOLUME_TO_ML:
+                    return (STANDARD_VOLUME_TO_ML[fu] * density) / factor
+                if fu == 'unit':
+                    return unit_weight_g / factor
+
+    # 2. Standard mass units
+    if norm in STANDARD_MASS_TO_G:
+        return STANDARD_MASS_TO_G[norm]
+
+    # 3. Standard volume units (1 ml = density g)
+    if norm in STANDARD_VOLUME_TO_ML:
+        return STANDARD_VOLUME_TO_ML[norm] * density
+
+    # 4. Count or container units
+    if norm == 'unit':
+        return unit_weight_g if unit_weight_g and unit_weight_g > 0 else 120.0
+
+    return DEFAULT_CONTAINER_WEIGHTS_G.get(norm, unit_weight_g or 120.0)
+
+
 def convert_to_base(quantity, unit, ingredient_id=None, density_g_ml=None, conn=None, skip_hierarchical=False, last_unit=None):
-    """Converts a given quantity and unit to its base unit quantity.
+    """Converts a given quantity and unit to the ingredient's base unit quantity.
 
-    Robust against missing conversion factors, using category densities and safe fallbacks.
-    Handles legacy positional invocations where sqlite3.Connection was passed as 4th arg.
-
-    Args:
-        quantity (float): The quantity to convert.
-        unit (str): The unit of the quantity.
-        ingredient_id (int, optional): The ID of the ingredient.
-        density_g_ml (float or sqlite3.Connection, optional): Density to use, or connection if passed positionally.
-        conn (sqlite3.Connection, optional): Database connection.
-        skip_hierarchical (bool, optional): If True, skips parent/child fallback.
-        last_unit (str, optional): The unit converted from to prevent infinite loops.
-
-    Returns:
-        tuple: (float: quantity, str: base_unit, str: base_unit_type)
+    Supports seamless conversions across mass, volume, and count/containers using:
+    1. Explicit `ingredient_conversions` rules (including parent inheritance)
+    2. Standard unit conversions (`unit_conversions` / `STANDARD_MASS_TO_G` / `STANDARD_VOLUME_TO_ML`)
+    3. Ingredient/Parent/Culinary/Category `density_g_ml` and `unit_weight_g`
     """
-    # Handle legacy positional call convert_to_base(qty, unit, ingredient_id, conn)
     if density_g_ml is not None and not isinstance(density_g_ml, (int, float)):
         if conn is None:
             conn = density_g_ml
@@ -279,320 +460,181 @@ def convert_to_base(quantity, unit, ingredient_id=None, density_g_ml=None, conn=
         close_conn = True
 
     try:
-        unit = normalize_unit(unit)
+        norm_unit = normalize_unit(unit)
         ingredient = None
-        parent_id = None
+        parent = None
         category = 'Other'
+        ing_name = ''
 
         if ingredient_id:
             ingredient = conn.execute("SELECT * FROM ingredients WHERE id = ?", (ingredient_id,)).fetchone()
             if ingredient:
-                parent_id = ingredient['parent_id']
+                ing_name = ingredient['name']
                 category = ingredient['category'] or 'Other'
+                if ingredient['parent_id']:
+                    parent = conn.execute("SELECT * FROM ingredients WHERE id = ?", (ingredient['parent_id'],)).fetchone()
 
-        # Determine actual density
-        actual_density = density_g_ml if isinstance(density_g_ml, (int, float)) else None
-        if ingredient and ingredient['density_g_ml']:
+        culinary_density, culinary_unit_weight = get_culinary_defaults(ing_name, category)
+
+        # Resolve effective density
+        actual_density = density_g_ml if isinstance(density_g_ml, (int, float)) and density_g_ml > 0 else None
+        if not actual_density and ingredient and ingredient['density_g_ml'] and ingredient['density_g_ml'] > 0:
             actual_density = ingredient['density_g_ml']
-        elif parent_id:
-            parent = conn.execute("SELECT density_g_ml FROM ingredients WHERE id = ?", (parent_id,)).fetchone()
-            if parent and parent['density_g_ml']:
-                actual_density = parent['density_g_ml']
+        if not actual_density and parent and parent['density_g_ml'] and parent['density_g_ml'] > 0:
+            actual_density = parent['density_g_ml']
+        if not actual_density:
+            actual_density = culinary_density or get_category_density(category)
 
-        # Default category density fallback if density is needed but missing
-        if not actual_density or actual_density <= 0:
-            actual_density = get_category_density(category)
+        # Resolve effective unit weight (grams per 1 'unit')
+        unit_weight_g = None
+        if ingredient and 'unit_weight_g' in ingredient.keys() and ingredient['unit_weight_g'] and ingredient['unit_weight_g'] > 0:
+            unit_weight_g = ingredient['unit_weight_g']
+        elif parent and 'unit_weight_g' in parent.keys() and parent['unit_weight_g'] and parent['unit_weight_g'] > 0:
+            unit_weight_g = parent['unit_weight_g']
+        else:
+            unit_weight_g = culinary_unit_weight
 
-        source_unit_type = get_base_unit_type(unit)
-        target_base_unit = ingredient['base_unit'] if ingredient and ingredient['base_unit'] else get_base_unit(source_unit_type)
-        target_base_unit_type = ingredient['base_unit_type'] if ingredient and ingredient['base_unit_type'] else source_unit_type
+        source_unit_type = get_base_unit_type(norm_unit)
+        target_base_unit = normalize_unit(ingredient['base_unit']) if (ingredient and ingredient['base_unit']) else get_base_unit(source_unit_type)
+        target_base_unit_type = ingredient['base_unit_type'] if (ingredient and ingredient['base_unit_type']) else get_base_unit_type(target_base_unit)
 
-        # If already matching target base unit
-        if unit == target_base_unit:
-            return (quantity, target_base_unit, target_base_unit_type)
+        if norm_unit == target_base_unit:
+            return (float(quantity), target_base_unit, target_base_unit_type)
 
-        # 1. Check custom ingredient conversion rules (Highest Priority)
-        if ingredient_id:
-            # Forward: unit -> target or other
-            res = conn.execute("SELECT factor, to_unit FROM ingredient_conversions WHERE ingredient_id = ? AND from_unit = ?", (ingredient_id, unit)).fetchone()
+        # Check direct custom conversion on ingredient or parent first
+        for check_id in ([ingredient_id] if ingredient_id else []) + ([parent['id']] if (parent and not skip_hierarchical) else []):
+            res = conn.execute(
+                "SELECT factor, to_unit FROM ingredient_conversions WHERE ingredient_id = ? AND LOWER(from_unit) IN (?, ?)",
+                (check_id, norm_unit, norm_unit + 's')
+            ).fetchone()
             if res and res['to_unit'] != last_unit:
-                if res['to_unit'] == target_base_unit:
+                tu = normalize_unit(res['to_unit'])
+                if tu == target_base_unit:
                     return (quantity * res['factor'], target_base_unit, target_base_unit_type)
-                else:
-                    qty_in_other = quantity * res['factor']
-                    return convert_to_base(qty_in_other, res['to_unit'], ingredient_id=ingredient_id, density_g_ml=actual_density, conn=conn, skip_hierarchical=True, last_unit=unit)
+                qty_inter = quantity * res['factor']
+                return convert_to_base(qty_inter, tu, ingredient_id=ingredient_id, density_g_ml=actual_density, conn=conn, skip_hierarchical=True, last_unit=norm_unit)
 
-            # Reciprocal: target or other -> unit
-            res = conn.execute("SELECT factor, from_unit FROM ingredient_conversions WHERE ingredient_id = ? AND to_unit = ?", (ingredient_id, unit)).fetchone()
-            if res and res['factor'] != 0 and res['from_unit'] != last_unit:
-                if res['from_unit'] == target_base_unit:
-                    return (quantity / res['factor'], target_base_unit, target_base_unit_type)
-                else:
-                    qty_in_other = quantity / res['factor']
-                    return convert_to_base(qty_in_other, res['from_unit'], ingredient_id=ingredient_id, density_g_ml=actual_density, conn=conn, skip_hierarchical=True, last_unit=unit)
+            res_rev = conn.execute(
+                "SELECT factor, from_unit FROM ingredient_conversions WHERE ingredient_id = ? AND LOWER(to_unit) IN (?, ?)",
+                (check_id, norm_unit, norm_unit + 's')
+            ).fetchone()
+            if res_rev and res_rev['factor'] != 0 and res_rev['from_unit'] != last_unit:
+                fu = normalize_unit(res_rev['from_unit'])
+                if fu == target_base_unit:
+                    return (quantity / res_rev['factor'], target_base_unit, target_base_unit_type)
+                qty_inter = quantity / res_rev['factor']
+                return convert_to_base(qty_inter, fu, ingredient_id=ingredient_id, density_g_ml=actual_density, conn=conn, skip_hierarchical=True, last_unit=norm_unit)
 
-        # 2. Check Standard Conversions (Same type: mass->mass, vol->vol)
-        if source_unit_type == target_base_unit_type:
-            res = conn.execute("SELECT factor FROM unit_conversions WHERE from_unit = ? AND to_unit = ?", (unit, target_base_unit)).fetchone()
-            if res:
-                return (quantity * res['factor'], target_base_unit, target_base_unit_type)
-            res = conn.execute("SELECT factor FROM unit_conversions WHERE from_unit = ? AND to_unit = ?", (target_base_unit, unit)).fetchone()
-            if res:
-                return (quantity / res['factor'], target_base_unit, target_base_unit_type)
+        # Universal gram-bridge conversion (works cleanly across mass, volume, and count/containers)
+        effective_id = ingredient_id or (parent['id'] if parent else None)
+        from_g = _unit_to_grams(norm_unit, actual_density, unit_weight_g, effective_id, conn)
+        to_g = _unit_to_grams(target_base_unit, actual_density, unit_weight_g, effective_id, conn)
 
-            # Check conversion via intermediate standard unit (e.g. lb -> g or fl oz -> ml)
-            std_source = get_base_unit(source_unit_type)
-            res_to_std = conn.execute("SELECT factor FROM unit_conversions WHERE from_unit = ? AND to_unit = ?", (unit, std_source)).fetchone()
-            if res_to_std:
-                qty_std = quantity * res_to_std['factor']
-                if target_base_unit == std_source:
-                    return (qty_std, target_base_unit, target_base_unit_type)
-                res_std_to_target = conn.execute("SELECT factor FROM unit_conversions WHERE from_unit = ? AND to_unit = ?", (std_source, target_base_unit)).fetchone()
-                if res_std_to_target:
-                    return (qty_std * res_std_to_target['factor'], target_base_unit, target_base_unit_type)
-
-        # 3. Check Mass <-> Volume using Density
-        if {source_unit_type, target_base_unit_type} == {'mass', 'volume'}:
-            std_source_base = get_base_unit(source_unit_type)
-            qty_in_std_base = quantity
-
-            if unit != std_source_base:
-                res = conn.execute("SELECT factor FROM unit_conversions WHERE from_unit = ? AND to_unit = ?", (unit, std_source_base)).fetchone()
-                if res:
-                    qty_in_std_base = quantity * res['factor']
-                else:
-                    res = conn.execute("SELECT factor FROM unit_conversions WHERE from_unit = ? AND to_unit = ?", (std_source_base, unit)).fetchone()
-                    if res:
-                        qty_in_std_base = quantity / res['factor']
-
-            qty_in_target_std_base = qty_in_std_base / actual_density if source_unit_type == 'mass' else qty_in_std_base * actual_density
-            target_std_base = get_base_unit(target_base_unit_type)
-
-            final_qty = qty_in_target_std_base
-            if target_base_unit != target_std_base:
-                res = conn.execute("SELECT factor FROM unit_conversions WHERE from_unit = ? AND to_unit = ?", (target_std_base, target_base_unit)).fetchone()
-                if res:
-                    final_qty = qty_in_target_std_base * res['factor']
-                else:
-                    res = conn.execute("SELECT factor FROM unit_conversions WHERE from_unit = ? AND to_unit = ?", (target_base_unit, target_std_base)).fetchone()
-                    if res:
-                        final_qty = qty_in_target_std_base / res['factor']
-
+        if to_g > 0:
+            final_qty = (quantity * from_g) / to_g
             return (final_qty, target_base_unit, target_base_unit_type)
 
-        # 4. Hierarchical Fallbacks (Parent/Child)
-        if ingredient_id and not skip_hierarchical:
-            if parent_id:
-                try:
-                    return convert_to_base(quantity, unit, ingredient_id=parent_id, density_g_ml=actual_density, conn=conn, skip_hierarchical=True)
-                except ValueError:
-                    pass
-
-            children = conn.execute("SELECT id FROM ingredients WHERE parent_id = ?", (ingredient_id,)).fetchall()
-            for child in children:
-                try:
-                    child_qty_in_base, child_base, _ = convert_to_base(quantity, unit, ingredient_id=child['id'], density_g_ml=actual_density, conn=conn, skip_hierarchical=True)
-                    final_qty, _, _ = convert_to_base(child_qty_in_base, child_base, density_g_ml=actual_density, conn=conn)
-                    return (final_qty, target_base_unit, target_base_unit_type)
-                except ValueError:
-                    continue
-
-        # 5. Last Resort Fallback (Containers/Count to Mass/Volume)
-        # If adding e.g. 1 can or 1 box or 1 unit to a mass/volume ingredient
-        if source_unit_type == 'count' and target_base_unit_type in ('mass', 'volume'):
-            # Default package weights: 1 stick butter = 113.4g, 1 can = 425g, standard unit = 100g/ml
-            default_weights = {'stick': 113.398, 'can': 425.0, 'box': 400.0, 'bottle': 500.0, 'pkg': 400.0, 'unit': 100.0}
-            weight_in_g = default_weights.get(unit, 100.0) * quantity
-            if target_base_unit == 'g':
-                return (weight_in_g, 'g', 'mass')
-            elif target_base_unit == 'ml':
-                return (weight_in_g / actual_density, 'ml', 'volume')
-            else:
-                return (quantity, target_base_unit, target_base_unit_type)
-
-        if target_base_unit_type == 'count':
-            # Target is count, source is mass/volume
-            return (quantity, target_base_unit, target_base_unit_type)
-
-        # Fallback default
-        return (quantity, target_base_unit, target_base_unit_type)
-
+        return (float(quantity), target_base_unit, target_base_unit_type)
     finally:
         if close_conn and conn:
             conn.close()
 
 
-def needs_conversion_prompt(unit, ingredient_id, conn=None):
-    """Checks if a conversion prompt is strictly necessary.
+def convert_units(quantity, from_unit, to_unit, ingredient_id=None, conn=None):
+    """Converts `quantity` from `from_unit` to `to_unit` for any ingredient (or generic fallback)."""
+    norm_from = normalize_unit(from_unit)
+    norm_to = normalize_unit(to_unit)
 
-    Returns False if density or automatic fallback covers the conversion.
-    """
+    if norm_from == norm_to:
+        return float(quantity)
+
     close_conn = False
     if conn is None:
         conn = get_db_connection()
         close_conn = True
 
     try:
-        ingredient = conn.execute("SELECT * FROM ingredients WHERE id = ?", (ingredient_id,)).fetchone()
-        if not ingredient:
-            return False
-
-        current_base_type = ingredient['base_unit_type']
-        new_unit = normalize_unit(unit)
-        new_unit_type = get_base_unit_type(new_unit)
-
-        if current_base_type == new_unit_type:
-            return False
-
-        # If types are different, check if density exists or can be inherited
-        if {current_base_type, new_unit_type} == {'mass', 'volume'}:
-            density = ingredient['density_g_ml']
-            if density and density > 0:
-                return False
-            if ingredient['parent_id']:
-                parent = conn.execute("SELECT density_g_ml FROM ingredients WHERE id = ?", (ingredient['parent_id'],)).fetchone()
-                if parent and parent['density_g_ml']:
-                    return False
-            # Check if category density fallback applies
-            cat_density = get_category_density(ingredient['category'])
-            if cat_density and cat_density > 0:
-                return False
-
-        # Check for explicit ingredient conversion factor
-        res = conn.execute(
-            "SELECT factor FROM ingredient_conversions WHERE ingredient_id = ? AND ((from_unit = ? AND to_unit = ?) OR (from_unit = ? AND to_unit = ?))",
-            (ingredient_id, new_unit, ingredient['base_unit'], ingredient['base_unit'], new_unit)
-        ).fetchone()
-        if res:
-            return False
-
-        return False  # Return False to utilize smart defaults instead of blocking flow
+        qty_in_base, base_unit, _ = convert_to_base(quantity, norm_from, ingredient_id, conn=conn)
+        if norm_to == base_unit:
+            return qty_in_base
+        target_unit_in_base, _, _ = convert_to_base(1.0, norm_to, ingredient_id, conn=conn)
+        if target_unit_in_base == 0:
+            return qty_in_base
+        return qty_in_base / target_unit_in_base
+    except Exception as e:
+        print(f"Warning in convert_units: {e}")
+        return float(quantity)
     finally:
         if close_conn and conn:
             conn.close()
 
 
+def needs_conversion_prompt(unit, ingredient_id, conn=None):
+    """Always returns False so users are never interrupted by blocking conversion prompts."""
+    return False
+
+
 def get_conversion_prompt_html(ingredient_id, original_quantity, original_unit, pending_quantity):
-    """Generates HTML for a conversion prompt."""
-    conn = get_db_connection()
-    ingredient = conn.execute("SELECT * FROM ingredients WHERE id = ?", (ingredient_id,)).fetchone()
-    conn.close()
-
-    if not ingredient:
-        return "<div class='alert alert-error'>Error: Ingredient not found.</div>"
-
-    target_unit = ingredient['base_unit']
-    norm_unit = normalize_unit(original_unit)
-
-    if 'unit' in {norm_unit, target_unit}:
-        prompt_text = f"How many <strong>{target_unit}</strong> are in <strong>{original_quantity} {norm_unit}</strong> of {ingredient['name']}?"
-        default_factor_input = f"""
-            {original_quantity} {norm_unit} = <input type="number" name="total_target_quantity" step="any" class="form-input" required> {target_unit}
-            <input type="hidden" name="is_total_conversion" value="true">
-        """
-    else:
-        prompt_text = f"How many <strong>{target_unit}</strong> are in 1 <strong>{norm_unit}</strong> of {ingredient['name']}?"
-        default_factor_input = f"""
-            1 {norm_unit} = <input type="number" name="factor" step="any" class="form-input" required> {target_unit}
-        """
-
-    return f"""
-    <div id="user-prompts" hx-swap-oob="true">
-        <div id="conversion-prompt" class="conversion-prompt-card">
-            <div class="prompt-header">
-                <i data-lucide="calculator" class="prompt-icon"></i>
-                <h4>Conversion Adjustment Needed</h4>
-            </div>
-            <p>{prompt_text}</p>
-            <form hx-post="/add_conversion" hx-target="#ingredient-list-container" hx-swap="innerHTML" hx-on:htmx:after-request="this.closest('#conversion-prompt').remove()" class="prompt-form">
-                <input type="hidden" name="ingredient_id" value="{ingredient_id}">
-                <input type="hidden" name="from_unit" value="{norm_unit}">
-                <input type="hidden" name="to_unit" value="{target_unit}">
-                <input type="hidden" name="quantity_to_add" value="{original_quantity}">
-                <input type="hidden" name="unit_to_add" value="{norm_unit}">
-
-                <div class="input-row">
-                    {default_factor_input}
-                    <button type="submit" class="btn btn-primary">Save & Add</button>
-                    <button type="button" class="btn btn-ghost" onclick="this.closest('#conversion-prompt').remove()">Cancel</button>
-                </div>
-            </form>
-        </div>
-        <script>if(window.lucide) lucide.createIcons();</script>
-    </div>
-    """
+    """Legacy stub retained for backward compatibility."""
+    return ""
 
 
 def get_new_ingredient_conversion_prompt_html(ingredient_name, original_quantity, original_unit):
-    """Generates HTML for a density prompt for a new ingredient."""
-    norm_unit = normalize_unit(original_unit)
-    return f"""
-    <div id="user-prompts" hx-swap-oob="true">
-        <div id="conversion-prompt" class="conversion-prompt-card">
-            <div class="prompt-header">
-                <i data-lucide="beaker" class="prompt-icon"></i>
-                <h4>New Ingredient: Density Setup</h4>
-            </div>
-            <p>To enable accurate mass-to-volume conversions, set a density for <strong>{ingredient_name}</strong>.</p>
-            <form hx-post="/add_new_ingredient_with_density" hx-target="#ingredient-list-container" hx-swap="innerHTML" hx-on:htmx:after-request="this.closest('#conversion-prompt').remove()" class="prompt-form">
-                <input type="hidden" name="ingredient_name" value="{ingredient_name}">
-                <input type="hidden" name="original_quantity" value="{original_quantity}">
-                <input type="hidden" name="original_unit" value="{norm_unit}">
-
-                <div class="input-row">
-                    <label for="density">Density (g/ml):</label>
-                    <input type="number" name="density_g_ml" id="density" step="any" required placeholder="e.g. 1.0" value="1.0" class="form-input" style="width: 100px;">
-                    <button type="submit" class="btn btn-primary">Save & Add</button>
-                    <button type="button" class="btn btn-ghost" onclick="this.closest('#conversion-prompt').remove()">Cancel</button>
-                </div>
-            </form>
-        </div>
-        <script>if(window.lucide) lucide.createIcons();</script>
-    </div>
-    """
+    """Legacy stub retained for backward compatibility."""
+    return ""
 
 
 def format_fraction(num):
-    """Converts a float to a clean string with common fractions."""
+    """Converts a float to a clean string with common fractions or tidy decimals."""
     if num is None:
-        return ""
-    if num == 0:
+        return "0"
+    try:
+        num = float(num)
+    except (ValueError, TypeError):
+        return str(num)
+
+    if abs(num) < 1e-6:
         return "0"
 
     integer_part = int(num)
     decimal_part = abs(num - integer_part)
 
+    if decimal_part < 0.02:
+        return str(integer_part)
+    if decimal_part > 0.98:
+        return str(integer_part + (1 if num >= 0 else -1))
+
     fractions = {
-        1/8: "1/8", 1/4: "1/4", 1/3: "1/3", 1/2: "1/2",
-        2/3: "2/3", 3/4: "3/4",
+        1/8: "1/8",
+        1/4: "1/4",
+        1/3: "1/3",
+        1/2: "1/2",
+        2/3: "2/3",
+        3/4: "3/4",
     }
 
     closest_fraction = ""
     min_diff = float('inf')
     for frac_val, frac_str in fractions.items():
         diff = abs(decimal_part - frac_val)
-        if diff < 0.02:
-            if diff < min_diff:
-                min_diff = diff
-                closest_fraction = frac_str
+        if diff < 0.03 and diff < min_diff:
+            min_diff = diff
+            closest_fraction = frac_str
 
     integer_str = str(integer_part) if integer_part > 0 else ""
     if closest_fraction:
         return f"{integer_str} {closest_fraction}".strip()
-    else:
-        return f"{num:.2f}".rstrip('0').rstrip('.')
+    return f"{num:.2f}".rstrip('0').rstrip('.')
 
 
 def convert_from_base(base_quantity, base_unit, density_g_ml=None, conn=None):
-    """Converts a quantity from base unit to human-readable format."""
+    """Converts a quantity from base unit to a human-readable volume/unit string."""
     if not base_unit or base_unit == 'unit':
         return f"{format_fraction(base_quantity)} unit"
     if base_quantity == 0:
         return f"0 {base_unit}"
 
     preferred_units = ['gallon', 'quart', 'pint', 'cup', 'tbsp', 'tsp']
-    quantity_in_ml = 0
-
     if base_unit == 'ml':
         quantity_in_ml = base_quantity
     elif base_unit == 'g':
@@ -601,61 +643,19 @@ def convert_from_base(base_quantity, base_unit, density_g_ml=None, conn=None):
     else:
         return f"{format_fraction(base_quantity)} {base_unit}"
 
-    close_conn = False
-    if conn is None:
-        conn = get_db_connection()
-        close_conn = True
+    cup_factor = STANDARD_VOLUME_TO_ML['cup']
+    quantity_in_cups = quantity_in_ml / cup_factor
 
-    try:
-        cup_row = conn.execute("SELECT factor FROM unit_conversions WHERE from_unit = 'cup' AND to_unit = 'ml'").fetchone()
-        cup_factor = cup_row['factor'] if cup_row else 236.588
-        quantity_in_cups = quantity_in_ml / cup_factor
+    if 0.25 <= quantity_in_cups < 4:
+        return f"{format_fraction(quantity_in_cups)} cup"
 
-        if 0.25 <= quantity_in_cups < 4:
-            return f"{format_fraction(quantity_in_cups)} cup"
+    for u in preferred_units:
+        factor = STANDARD_VOLUME_TO_ML[u]
+        converted_quantity = quantity_in_ml / factor
+        if converted_quantity >= 1:
+            return f"{format_fraction(converted_quantity)} {u}"
 
-        for unit in preferred_units:
-            res = conn.execute("SELECT factor FROM unit_conversions WHERE from_unit = ? AND to_unit = 'ml'", (unit,)).fetchone()
-            if res:
-                factor = res['factor']
-                converted_quantity = quantity_in_ml / factor
-                if converted_quantity >= 1:
-                    return f"{format_fraction(converted_quantity)} {unit}"
+    if quantity_in_cups > 0:
+        return f"{format_fraction(quantity_in_cups)} cup"
 
-        if quantity_in_cups > 0:
-            return f"{format_fraction(quantity_in_cups)} cup"
-
-        return f"{quantity_in_ml:.2f} ml".rstrip('0').rstrip('.')
-    finally:
-        if close_conn and conn:
-            conn.close()
-
-
-def convert_units(quantity, from_unit, to_unit, ingredient_id=None, conn=None):
-    """General-purpose unit converter with fail-safe behavior."""
-    from_unit = normalize_unit(from_unit)
-    to_unit = normalize_unit(to_unit)
-
-    if from_unit == to_unit:
-        return quantity
-
-    close_conn = False
-    if conn is None:
-        conn = get_db_connection()
-        close_conn = True
-
-    try:
-        qty_in_base, base_unit, _ = convert_to_base(quantity, from_unit, ingredient_id, conn=conn)
-        target_unit_value_in_base, _, _ = convert_to_base(1.0, to_unit, ingredient_id, conn=conn)
-
-        if target_unit_value_in_base == 0:
-            return qty_in_base
-
-        return qty_in_base / target_unit_value_in_base
-    except Exception as e:
-        print(f"Warning in convert_units: {e}")
-        return quantity
-    finally:
-        if close_conn and conn:
-            conn.close()
-
+    return f"{quantity_in_ml:.2f} ml".rstrip('0').rstrip('.')

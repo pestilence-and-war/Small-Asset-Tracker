@@ -1,13 +1,30 @@
 {% for ingredient in ingredients %}
     {% if ingredient.is_new %}
         <div class="search-result-item"
-             onclick="document.querySelector('input[name=q]').value = '{{ ingredient.name }}'; document.querySelector('#search-results').innerHTML = ''">
-            Add new ingredient: "{{ ingredient.name }}"
+             style="padding: 0.6rem 0.9rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--border); color: var(--primary); font-weight: 600;"
+             onclick="selectQuickPantryIngredient('{{ ingredient.name|replace("'", "\\'") }}', 'unit')">
+            <i data-lucide="plus-circle" style="width: 14px; height: 14px;"></i>
+            <span>Create new ingredient: "{{ ingredient.name }}"</span>
         </div>
     {% else %}
         <div class="search-result-item"
-             onclick="document.querySelector('input[name=q]').value = '{{ ingredient.name }}'; document.querySelector('#search-results').innerHTML = ''">
-            {{ ingredient.name }}
+             style="padding: 0.55rem 0.9rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);"
+             onclick="selectQuickPantryIngredient('{{ ingredient.name|replace("'", "\\'") }}', '{{ ingredient.unit or ingredient.base_unit or "unit" }}', '{{ ingredient.category or "Other" }}')">
+            <span style="font-weight: 600;">{{ ingredient.name|title }}</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">{{ ingredient.category }} • {{ ingredient.unit or ingredient.base_unit }}</span>
         </div>
     {% endif %}
 {% endfor %}
+
+<script>
+function selectQuickPantryIngredient(name, preferredUnit, category) {
+    const qInput = document.querySelector('#add-ingredient-form input[name="q"]');
+    const uInput = document.querySelector('#add-ingredient-form input[name="unit"]');
+    const cSelect = document.querySelector('#add-ingredient-form select[name="category"]');
+    if (qInput) qInput.value = name;
+    if (uInput && preferredUnit) uInput.value = preferredUnit;
+    if (cSelect && category) cSelect.value = category;
+    const res = document.getElementById('search-results');
+    if (res) res.innerHTML = '';
+}
+</script>
