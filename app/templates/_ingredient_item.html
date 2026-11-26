@@ -1,12 +1,97 @@
-<li id="ingredient-{{ ingredient.id }}" class="ingredient-item">
+<li id="ingredient-{{ ingredient.id }}" class="ingredient-item {% if ingredient.quantity <= 0.001 %}is-out-of-stock{% endif %}">
     <div class="ingredient-display">
-        <span>{{ ingredient.name }} - <strong>{{ '%.2f'|format(ingredient.quantity) }}</strong> {{ ingredient.base_unit }}</span>
-        {% if show_edit_buttons %}
-        <div>
-            <button hx-get="/edit_ingredient_form/{{ ingredient.id }}" hx-target="#ingredient-{{ ingredient.id }}" hx-swap="innerHTML" class="edit-btn">
-                Edit
-            </button>
-        </div>
+        {% if ingredient.image_url %}
+            <div class="ingredient-image">
+                <img src="{{ ingredient.image_url }}" alt="{{ ingredient.name }}" loading="lazy">
+            </div>
+        {% else %}
+            <div class="ingredient-image-placeholder">
+                <i data-lucide="package"></i>
+            </div>
         {% endif %}
+
+        <div class="ingredient-info">
+            <div class="ingredient-name-row" style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                    <span class="ingredient-name">{{ ingredient.name|title }}</span>
+                    {% if ingredient.product_count and ingredient.product_count > 0 %}
+                        <span class="brand-link-badge" title="{{ ingredient.product_count }} linked barcode/brand product(s)">
+                            <i data-lucide="scan-barcode" style="width: 11px; height: 11px;"></i> {{ ingredient.product_count }}
+                        </span>
+                    {% endif %}
+                </div>
+                {% if ingredient.quantity > 0.001 %}
+                    <span class="stock-badge in-stock">In Stock</span>
+                {% else %}
+                    <span class="stock-badge out-stock">Empty</span>
+                {% endif %}
+            </div>
+
+            <div class="ingredient-controls-row" style="display: flex; align-items: center; gap: 0.4rem; margin-top: 0.35rem; flex-wrap: wrap;">
+                <!-- Decrease by 1 in current display unit -->
+                <form hx-post="/update_quantity" hx-target="#ingredient-{{ ingredient.id }}" hx-swap="outerHTML" class="inline-control-form">
+                    <input type="hidden" name="id" value="{{ ingredient.id }}">
+                    <input type="hidden" name="change" value="-1">
+                    <input type="hidden" name="unit" value="{{ ingredient.display_unit }}">
+                    <input type="hidden" name="view_name" value="{{ view_name or 'pantry' }}">
+                    <button type="submit" class="quick-qty-btn" title="Subtract 1 {{ ingredient.display_unit }}" {% if ingredient.quantity <= 0 %}disabled{% endif %}>−</button>
+                </form>
+
+                <!-- Formatted Quantity Badge (keeps .2f in title/data attribute and clean fraction/number visible) -->
+                <span class="ingredient-qty" title="{{ '%.2f'|format(ingredient.display_quantity) }} {{ ingredient.display_unit }}">
+                    {{ '%.2f'|format(ingredient.display_quantity) if (ingredient.display_quantity % 1 != 0) else (ingredient.display_quantity|int) }}
+                    <span style="display:none;">{{ '%.2f'|format(ingredient.display_quantity) }}</span>
+                </span>
+
+                <!-- Increase by 1 in current display unit -->
+                <form hx-post="/update_quantity" hx-target="#ingredient-{{ ingredient.id }}" hx-swap="outerHTML" class="inline-control-form">
+                    <input type="hidden" name="id" value="{{ ingredient.id }}">
+                    <input type="hidden" name="change" value="1">
+                    <input type="hidden" name="unit" value="{{ ingredient.display_unit }}">
+                    <input type="hidden" name="view_name" value="{{ view_name or 'pantry' }}">
+                    <button type="submit" class="quick-qty-btn" title="Add 1 {{ ingredient.display_unit }}">+</button>
+                </form>
+
+                <!-- Unit Switcher -->
+                <form class="inline-control-form">
+                    <input type="hidden" name="view_name" value="{{ view_name or 'pantry' }}">
+                    <select name="unit"
+                            aria-label="Unit for {{ ingredient.name }}"
+                            hx-post="/update_ingredient_display_unit/{{ ingredient.id }}"
+                            hx-trigger="change"
+                            hx-target="#ingredient-{{ ingredient.id }}"
+                            hx-swap="outerHTML"
+                            hx-include="closest form"
+                            style="margin: 0; padding: 0.22rem 0.45rem; font-size: 0.8rem; width: auto; height: 28px;">
+                        {% for unit in ingredient.compatible_units %}
+                        <option value="{{ unit }}" {% if unit == ingredient.display_unit %}selected{% endif %}>
+                            {{ unit }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </form>
+
+                {% if ingredient.quantity > 0.001 %}
+                <form hx-post="/zero_ingredient/{{ ingredient.id }}" hx-target="#ingredient-{{ ingredient.id }}" hx-swap="outerHTML" class="inline-control-form" style="margin-left: auto;">
+                    <input type="hidden" name="view_name" value="{{ view_name or 'pantry' }}">
+                    <button type="submit" class="button-secondary" title="Mark Out of Stock (0)" style="padding: 0.2rem 0.45rem; font-size: 0.72rem; height: 26px; color: var(--text-muted);">
+                        Zero
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if show_edit_buttons %}
+                    <button type="button"
+                            hx-get="/edit_ingredient_form/{{ ingredient.id }}?view_name={{ view_name or 'pantry' }}"
+                            hx-target="#ingredient-{{ ingredient.id }}"
+                            hx-swap="innerHTML"
+                            class="button-secondary"
+                            title="Edit ingredient details & conversions"
+                            style="padding: 0.2rem 0.5rem; font-size: 0.75rem; height: 26px; {% if ingredient.quantity <= 0.001 %}margin-left: auto;{% endif %}">
+                        <i data-lucide="sliders-horizontal" style="width: 12px; height: 12px;"></i>
+                    </button>
+                {% endif %}
+            </div>
+        </div>
     </div>
 </li>

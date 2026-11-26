@@ -1,0 +1,82 @@
+<div class="meal-plan-print-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 2rem;">
+    <!-- List of meals in the plan -->
+    <section class="meal-plan-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h3 class="print-section-title" style="display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+                <i data-lucide="calendar" style="color: var(--primary);"></i> Planned Meals ({{ meal_plan_items|length }})
+            </h3>
+            {% if meal_plan_items %}
+            <button type="button"
+                    hx-post="/meal-plan/clear"
+                    hx-target="#meal-plan-content"
+                    hx-swap="innerHTML"
+                    hx-confirm="Clear all planned meals?"
+                    class="button-secondary no-print"
+                    style="padding: 0.3rem 0.65rem; font-size: 0.75rem; color: var(--danger);">
+                <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i> Clear Plan
+            </button>
+            {% endif %}
+        </div>
+
+        <div class="card meal-plan-card">
+            <ul id="meal-plan-list" style="display: grid; gap: 0.75rem; list-style: none; padding: 0; margin: 0;">
+                {% for item in meal_plan_items %}
+                    <li class="meal-plan-print-item" style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8fafc; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+                        <div style="display: flex; align-items: center; gap: 0.65rem;">
+                            <span class="meal-name" style="font-weight: 600;">{{ item.meal_name|title }}</span>
+                            <span class="meal-multiplier" style="font-size: 0.8rem; color: var(--text-muted); background: #fff; padding: 0.125rem 0.5rem; border-radius: 4px; border: 1px solid var(--border);">x{{ item.multiplier }}</span>
+                        </div>
+                        <div class="no-print" style="display: flex; gap: 0.4rem; align-items: center;">
+                            {% if item.meal_id is defined %}
+                            <form hx-post="/start_cooking_session" hx-target="#content" hx-swap="innerHTML show:window:top" style="margin: 0; padding: 0; border: none; box-shadow: none;">
+                                <input type="hidden" name="meal_id" value="{{ item.meal_id }}">
+                                <input type="hidden" name="portion" value="{{ item.multiplier }}">
+                                <button type="submit" class="button-secondary" style="padding: 0.3rem 0.55rem; font-size: 0.75rem;" title="Start Cooking">
+                                    <i data-lucide="flame" style="width: 13px; height: 13px; color: var(--accent);"></i> Cook
+                                </button>
+                            </form>
+                            {% endif %}
+                            <button hx-delete="/meal-plan/remove/{{ item.id }}" hx-target="#meal-plan-content" hx-swap="innerHTML" class="button-danger" style="padding: 0.3rem 0.45rem; font-size: 0.75rem;" title="Remove from plan">
+                                <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                            </button>
+                        </div>
+                    </li>
+                {% else %}
+                    <li style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                        <i data-lucide="calendar-x" style="width: 32px; height: 32px; margin-bottom: 0.5rem; opacity: 0.5;"></i>
+                        <p style="margin: 0;">Your meal plan is empty. Add meals above to build your shopping list.</p>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+
+    <!-- Shopping List Section -->
+    <section id="shopping-list-container" class="shopping-list-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h3 class="print-section-title" style="display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+                <i data-lucide="shopping-cart" style="color: var(--secondary);"></i> Smart Shopping List
+            </h3>
+            {% if shopping_list %}
+            <form hx-post="/meal-plan/restock_all" hx-target="#meal-plan-content" hx-swap="innerHTML" class="no-print" style="margin: 0; padding: 0; border: none; box-shadow: none;">
+                <button type="submit" class="button" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; background: var(--success);">
+                    <i data-lucide="check-check" style="width: 14px; height: 14px;"></i> Restock All into Pantry
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        <div class="card shopping-list-card">
+            {% include '_shopping_list.html' %}
+
+            <div class="no-print" style="margin-top: 1.5rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <a href="/meal-plan/export" class="button button-secondary" style="flex: 1; min-width: 140px;" download="shopping-list.json">
+                    <i data-lucide="download"></i> Export JSON
+                </a>
+                <button class="button button-secondary" style="flex: 1; min-width: 140px;" onclick="window.print()">
+                    <i data-lucide="printer"></i> Print List & Meals
+                </button>
+            </div>
+        </div>
+    </section>
+</div>

@@ -1,0 +1,163 @@
+<div class="data-view-container" style="max-width: 1400px; margin: 0 auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <h2 style="margin: 0; display: flex; align-items: center; gap: 0.75rem;">
+                <i data-lucide="database" style="color: var(--primary);"></i>
+                System Data Explorer
+            </h2>
+            <p style="margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--text-muted);">Inspect canonical ingredients, learned product barcodes, and recipes.</p>
+        </div>
+        <div class="filter-pills" style="display: flex; gap: 0.35rem; background: #e2e8f0; padding: 0.3rem; border-radius: 10px;">
+            <button type="button" class="pill-btn active" onclick="showDataTable('ingredients-table', this)">
+                Ingredients ({{ ingredients|length }})
+            </button>
+            <button type="button" class="pill-btn" onclick="showDataTable('products-table', this)">
+                Learned Products & Barcodes ({{ products|length if products is defined else 0 }})
+            </button>
+            <button type="button" class="pill-btn" onclick="showDataTable('recipes-table', this)">
+                Recipes ({{ meals|length }})
+            </button>
+        </div>
+    </div>
+
+    <!-- Ingredients Table -->
+    <div id="ingredients-table" class="data-table-section">
+        <div class="card" style="overflow-x: auto; padding: 0;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+                <thead>
+                    <tr style="background: var(--bg-main); border-bottom: 2px solid var(--border);">
+                        <th style="padding: 0.85rem 1rem; text-align: left;">ID</th>
+                        <th style="padding: 0.85rem 1rem; text-align: left;">Canonical Ingredient</th>
+                        <th style="padding: 0.85rem 1rem; text-align: left;">Category</th>
+                        <th style="padding: 0.85rem 1rem; text-align: right;">Stock (Base)</th>
+                        <th style="padding: 0.85rem 1rem; text-align: left;">Pref / Base Unit</th>
+                        <th style="padding: 0.85rem 1rem; text-align: right;">Density (g/ml)</th>
+                        <th style="padding: 0.85rem 1rem; text-align: right;">1 Unit Wt (g)</th>
+                        <th style="padding: 0.85rem 1rem; text-align: left;">Linked Products</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ing in ingredients %}
+                    <tr style="border-bottom: 1px solid var(--border);">
+                        <td style="padding: 0.75rem 1rem; color: var(--text-muted);">#{{ ing.id }}</td>
+                        <td style="padding: 0.75rem 1rem; font-weight: 600;">{{ ing.name }}</td>
+                        <td style="padding: 0.75rem 1rem;"><span class="chip" style="padding: 0.15rem 0.5rem; font-size: 0.75rem;">{{ ing.category }}</span></td>
+                        <td style="padding: 0.75rem 1rem; text-align: right;">{{ "%.2f"|format(ing.quantity) }}</td>
+                        <td style="padding: 0.75rem 1rem;"><code>{{ ing.unit or ing.base_unit }}</code> / <small>{{ ing.base_unit }}</small></td>
+                        <td style="padding: 0.75rem 1rem; text-align: right;">{{ "%.2f"|format(ing.density_g_ml) if ing.density_g_ml else '-' }}</td>
+                        <td style="padding: 0.75rem 1rem; text-align: right;">{{ "%.1f"|format(ing.unit_weight_g) if ing.unit_weight_g else '-' }}</td>
+                        <td style="padding: 0.75rem 1rem;">
+                            {% if ing.products %}
+                                <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                                    {% for pr in ing.products %}
+                                        <span class="chip" style="padding: 0.1rem 0.45rem; font-size: 0.72rem;">{{ pr.name }} ({{ pr.upc }})</span>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <span style="color: var(--text-muted);">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Learned Products & Barcodes Table -->
+    <div id="products-table" class="data-table-section" style="display: none;">
+        <div class="card" style="overflow-x: auto; padding: 0;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+                <thead>
+                    <tr style="background: var(--bg-main); border-bottom: 2px solid var(--border);">
+                        <th style="padding: 0.85rem 1rem; text-align: left;">UPC / Code</th>
+                        <th style="padding: 0.85rem 1rem; text-align: left;">Product Name</th>
+                        <th style="padding: 0.85rem 1rem; text-align: left;">Brand</th>
+                        <th style="padding: 0.85rem 1rem; text-align: left;">Maps to Generic Ingredient</th>
+                        <th style="padding: 0.85rem 1rem; text-align: right;">Package Size</th>
+                        <th style="padding: 0.85rem 1rem; text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if products is defined %}
+                    {% for prod in products %}
+                    <tr style="border-bottom: 1px solid var(--border);">
+                        <td style="padding: 0.75rem 1rem;"><code>{{ prod.upc }}</code></td>
+                        <td style="padding: 0.75rem 1rem; font-weight: 600;">{{ prod.name }}</td>
+                        <td style="padding: 0.75rem 1rem; color: var(--text-muted);">{{ prod.brand or '-' }}</td>
+                        <td style="padding: 0.75rem 1rem;">
+                            <strong style="color: var(--primary);">{{ (prod.ingredient_name or 'Unlinked')|title }}</strong>
+                        </td>
+                        <td style="padding: 0.75rem 1rem; text-align: right;">{{ prod.package_quantity }} {{ prod.package_unit }}</td>
+                        <td style="padding: 0.75rem 1rem; text-align: right;">
+                            <button type="button"
+                                    hx-delete="/delete_product/{{ prod.upc }}"
+                                    hx-target="closest tr"
+                                    hx-swap="outerHTML"
+                                    hx-confirm="Delete barcode mapping {{ prod.upc }}?"
+                                    class="button-danger"
+                                    style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                                <i data-lucide="trash-2" style="width: 12px; height: 12px;"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recipes Table -->
+    <div id="recipes-table" class="data-table-section" style="display: none;">
+        <div class="card" style="overflow-x: auto; padding: 0;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+                <thead>
+                    <tr style="background: var(--bg-main); border-bottom: 2px solid var(--border);">
+                        <th style="padding: 0.85rem 1rem; text-align: left;">ID</th>
+                        <th style="padding: 0.85rem 1rem; text-align: left;">Meal Name</th>
+                        <th style="padding: 0.85rem 1rem; text-align: left;">Ingredients</th>
+                        <th style="padding: 0.85rem 1rem; text-align: left;">Instructions Snippet</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for meal in meals %}
+                    <tr style="border-bottom: 1px solid var(--border);">
+                        <td style="padding: 0.75rem 1rem; color: var(--text-muted);">#{{ meal.id }}</td>
+                        <td style="padding: 0.75rem 1rem; font-weight: 600;">
+                            <a href="/recipe/{{ meal.id }}" hx-get="/recipe/{{ meal.id }}" hx-target="#content" hx-swap="innerHTML show:window:top" style="color: var(--primary); text-decoration: none;">
+                                {{ meal.name|title }}
+                            </a>
+                        </td>
+                        <td style="padding: 0.75rem 1rem;">
+                            <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                                {% for item in meal.ingredients %}
+                                <li style="background: var(--bg-main); padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; border: 1px solid var(--border);">
+                                    <strong>{{ item.quantity|format_fraction }} {{ item.unit }}</strong> {{ item.name }}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </td>
+                        <td style="padding: 0.75rem 1rem;">
+                            <div style="max-width: 360px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted);">
+                                {{ meal.instructions or 'No instructions provided.' }}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showDataTable(tableId, btn) {
+        document.querySelectorAll('.data-table-section').forEach(el => el.style.display = 'none');
+        document.getElementById(tableId).style.display = 'block';
+        btn.parentElement.querySelectorAll('.pill-btn').forEach(el => el.classList.remove('active'));
+        btn.classList.add('active');
+        if (window.lucide) lucide.createIcons();
+    }
+    if (window.lucide) lucide.createIcons();
+</script>

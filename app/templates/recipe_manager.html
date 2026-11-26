@@ -1,35 +1,125 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Recipe Manager</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
-</head>
-<body>
-    <div class="container">
-        <h1>Recipe Manager</h1>
+<div class="pantry-header" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <h1 style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.25rem;">
+            <i data-lucide="chef-hat" style="color: var(--secondary);"></i> Recipes & Cooking Hub
+        </h1>
+        <p style="color: var(--text-muted); margin: 0;">See what you can make right now, launch Cooking Mode, or import new recipes.</p>
+    </div>
 
-        <!-- Add New Meal Form -->
-        <div id="add-meal-container">
-            <h2>Add New Meal</h2>
-            <form hx-post="/add_meal" hx-target="#meals-list-container" hx-swap="innerHTML">
-                <input type="text" name="meal_name" placeholder="New meal name..." required>
-                <button type="submit" class="button-primary">Add Meal</button>
+    <div style="display: flex; gap: 0.5rem;">
+        <button type="button" class="button-secondary" onclick="document.getElementById('import-drawer').toggleAttribute('open')">
+            <i data-lucide="wand-2" style="width: 15px; height: 15px; color: var(--primary);"></i> AI Recipe Importer
+        </button>
+        <button type="button" class="button-secondary" onclick="document.getElementById('filter-drawer').toggleAttribute('open')">
+            <i data-lucide="filter" style="width: 15px; height: 15px;"></i> Filter by Ingredient
+        </button>
+    </div>
+</div>
+
+<!-- Quick Create Meal + Search & Readiness Bar -->
+<div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; align-items: end;">
+        <!-- Create New Recipe -->
+        <form hx-post="/add_meal" hx-target="#meals-list-container" hx-swap="innerHTML" hx-on:htmx:after-request="this.reset()" style="margin: 0; padding: 0; border: none; box-shadow: none;">
+            <label for="meal_name">Create New Recipe</label>
+            <div style="display: flex; gap: 0.5rem;">
+                <input type="text" name="meal_name" id="meal_name" placeholder="e.g. Chicken Alfredo..." required style="margin-bottom: 0;">
+                <button type="submit" style="white-space: nowrap;">
+                    <i data-lucide="plus"></i> Add
+                </button>
+            </div>
+        </form>
+
+        <!-- Search & Readiness Filter -->
+        <div>
+            <label for="recipe-search-input">Search & Filter by Stock Readiness</label>
+            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                <input type="search" id="recipe-search-input" name="q" value="{{ search_q or '' }}"
+                       placeholder="Search 50+ recipes..."
+                       hx-get="/filter_meals"
+                       hx-trigger="keyup changed delay:200ms, search"
+                       hx-target="#meals-list-container"
+                       hx-include="#readiness-select"
+                       style="margin-bottom: 0; flex: 1;">
+                <select id="readiness-select" name="readiness"
+                        hx-get="/filter_meals"
+                        hx-trigger="change"
+                        hx-target="#meals-list-container"
+                        hx-include="#recipe-search-input"
+                        style="margin-bottom: 0; width: auto; min-width: 170px;">
+                    <option value="all" {% if readiness == 'all' %}selected{% endif %}>All Recipes</option>
+                    <option value="ready" {% if readiness == 'ready' %}selected{% endif %}>Ready to Cook Now</option>
+                    <option value="almost" {% if readiness == 'almost' %}selected{% endif %}>Ready or Almost Ready</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Collapsible AI Importer (Text & Photo) -->
+    <details id="import-drawer" style="margin-top: 0.75rem;">
+        <summary style="display: none;">AI Importer</summary>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border);">
+            <form hx-post="/import_recipe_process" hx-target="#content" hx-swap="innerHTML show:window:top" hx-indicator="#import-indicator" style="margin: 0;">
+                <label for="recipe_text"><i data-lucide="file-text" style="width: 13px; height: 13px;"></i> Paste Recipe Text</label>
+                <textarea name="recipe_text" id="recipe_text" rows="4" placeholder="Paste ingredients and instructions here..." required style="margin-bottom: 0.5rem;"></textarea>
+                <button type="submit" style="width: 100%;">
+                    <i data-lucide="wand-2"></i> Extract Recipe from Text
+                </button>
+                <div id="import-indicator" class="htmx-indicator" style="margin-top: 0.5rem; text-align: center;">
+                    <i data-lucide="loader" class="animate-spin" style="display: inline-block;"></i>
+                    <span style="color: var(--primary); font-weight: 500;">Analyzing recipe...</span>
+                </div>
+            </form>
+
+            <form action="/import_recipe_from_image" method="post" enctype="multipart/form-data" style="margin: 0; display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <label for="recipe_image"><i data-lucide="image" style="width: 13px; height: 13px;"></i> Import from Recipe Photo</label>
+                    <input type="file" name="recipe_image" id="recipe_image" accept="image/*" required style="padding: 0.5rem 0;">
+                </div>
+                <button type="submit" class="button-secondary" style="width: 100%;">
+                    <i data-lucide="upload"></i> Extract from Photo
+                </button>
             </form>
         </div>
+    </details>
 
-        <hr>
+    <!-- Collapsible Ingredient Filter -->
+    <details id="filter-drawer" style="margin-top: 0.5rem;">
+        <summary style="display: none;">Filter by Ingredients</summary>
+        <form id="filter-form" hx-post="/filter_meals" hx-target="#meals-list-container" hx-swap="innerHTML" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border);">
+            <div class="filter-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                {% for category, ingredients_in_category in ingredients_by_category.items() %}
+                    <div class="filter-category-group">
+                        <label for="filter-{{ category }}" style="text-transform: capitalize;">{{ category }}</label>
+                        <select name="ingredient_ids" id="filter-{{ category }}" multiple style="height: 100px; font-size: 0.8rem; margin-bottom: 0;">
+                            {% for ingredient in ingredients_in_category %}
+                                <option value="{{ ingredient.id }}">{{ ingredient.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="form-buttons" style="display: flex; gap: 0.75rem;">
+                <button type="submit">
+                    <i data-lucide="check-circle"></i> Apply Ingredient Filter
+                </button>
+                <button type="button"
+                        hx-post="/filter_meals"
+                        hx-target="#meals-list-container"
+                        hx-swap="innerHTML"
+                        name="ingredient_ids"
+                        value="any"
+                        class="button-secondary"
+                        onclick="document.querySelectorAll('#filter-form select').forEach(s => s.value = '');">
+                    <i data-lucide="rotate-ccw"></i> Reset
+                </button>
+            </div>
+        </form>
+    </details>
+</div>
 
-        <!-- List of Meals -->
-        <div id="meals-list-container">
-            {% include '_meals_list.html' %}
-        </div>
+<div id="meals-list-container">
+    {% include '_meals_list.html' %}
+</div>
 
-        <div id="user-prompts"></div>
-
-        <p><a href="/" class="button">Back to Main Page</a></p>
-    </div>
-</body>
-</html>
+<div id="user-prompts"></div>
